@@ -57,6 +57,7 @@ dependencies = [
   "neptune",
   "numpy==1.26.4",
   "omegaconf",
+  "orbax-checkpoint==0.11.5",                                    # 0.6.x は jax 0.6.0 と非互換(enable_memories)で、保存時に落ちる
   "optax",
   "protobuf~=3.20",
   "rware",
