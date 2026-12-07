@@ -64,7 +64,8 @@ MODULES = {
 
 # 環境ごとの設定。stop_action=None は 0。no-op が別の値の環境はここで上書きする。
 ENVS: Dict[str, Dict[str, Any]] = {
-    "coordsum": {"stop_action": None},
+    "coordsum": {"stop_action": None},  # 0 = 全員の和への寄与ゼロ
+    "rware": {"stop_action": 0},  # 0 = NOOP(何もしない)
 }
 
 
