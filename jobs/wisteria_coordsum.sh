@@ -24,6 +24,7 @@ SEED_START="${SEED_START:-1}"
 SEED_END="${SEED_END:-1}"
 MAXPAR="${MAXPAR:-4}"            # 同時に走らせる run 数
 MODE="${MODE:-full}"             # test(20更新) | full(論文設定)
+ENV_NAME="${ENV_NAME:-coordsum}"          # coordsum | rware | smax(rware/smax は TASK にタスク名を空白区切りで渡す)
 RESULTS_ROOT="${RESULTS_ROOT:-results}"   # 結果の保存先(実験条件ごとに分けるため)
 
 if [ "${TASK}" = "all" ]; then TASKS="3x10-30 3x30-50 5x20-80 8x15-100"; else TASKS="${TASK}"; fi
@@ -60,12 +61,33 @@ echo "== code: ${CODE_VERSION}"
 run_one() {
   local task="$1" seed="$2"
   local spec script
-  spec="$("${PY}" jobs/coordsum_overrides.py "${SYSTEM}" "${task}")"
+  spec="$("${PY}" jobs/coordsum_overrides.py "${SYSTEM}" "${task}" "${ENV_NAME}")"
   script="$(echo "${spec}" | head -n 1)"
+  local envargs
+  case "${ENV_NAME}" in
+    smax) envargs=(env=smax "env.scenario.task_name=${task}") ;;
+    *)    envargs=(env="${ENV_NAME}" env/scenario="${task}") ;;
+  esac
   local overrides=()
   while IFS= read -r line; do overrides+=("${line}"); done < <(echo "${spec}" | tail -n +2)
   if [ "${MODE}" = "test" ]; then
     overrides+=("system.num_updates=20" "arch.num_evaluation=2")
+  fi
+  # 学習時間の倍率: num_updates と num_evaluation を UPDATES_SCALE 倍する(評価間隔は変えない)
+  if [ -n "${UPDATES_SCALE:-}" ]; then
+    local scaled=() o
+    for o in "${overrides[@]}"; do
+      case "${o}" in
+        system.num_updates=*|arch.num_evaluation=*) scaled+=("${o%%=*}=$(( ${o#*=} * UPDATES_SCALE ))") ;;
+        *) scaled+=("${o}") ;;
+      esac
+    done
+    overrides=("${scaled[@]}")
+  fi
+  # 追加の override(空白区切り)。例: EXTRA_OVERRIDES="system.clip_gpo=1"
+  if [ -n "${EXTRA_OVERRIDES:-}" ]; then
+    local extra; read -r -a extra <<< "${EXTRA_OVERRIDES}"
+    overrides+=("${extra[@]}")
   fi
   # 手元(Mac)での動作確認用: 環境数を絞る
   if [ -n "${NUM_ENVS:-}" ]; then
@@ -75,11 +97,11 @@ run_one() {
   local tmpd="$PWD/tmp/${PJM_JOBID:-local}_${SYSTEM}_${task}_s${seed}"
   mkdir -p "${tmpd}"
   export TMPDIR="${tmpd}"
-  local log="logs/coordsum_${SYSTEM}_${task}_s${seed}_${PJM_JOBID:-local}.out"
+  local log="logs/${ENV_NAME}_${SYSTEM}_${task}_s${seed}_${PJM_JOBID:-local}.out"
   : > "${log}"
   echo "== code: ${CODE_VERSION} script: ${script} system: ${SYSTEM} job: ${PJM_JOBID:-local}" >> "${log}"
   # 結果ディレクトリにも、どのコードで実行したかを残す
-  local rdir="${RESULTS_ROOT}/coordsum_${SYSTEM}_${task}_s${seed}"
+  local rdir="${RESULTS_ROOT}/${ENV_NAME}_${SYSTEM}_${task}_s${seed}"
   mkdir -p "${rdir}"
   {
     echo "${CODE_VERSION}"
@@ -91,11 +113,11 @@ run_one() {
   for attempt in 1 2 3; do
     echo "== attempt ${attempt}" >> "${log}"
     if "${PY}" "${script}" \
-      env=coordsum env/scenario="${task}" \
+      "${envargs[@]}" \
       "${overrides[@]}" \
       system.total_timesteps=null \
       system.seed="${seed}" \
-      logger.base_exp_path="${RESULTS_ROOT}/coordsum_${SYSTEM}_${task}_s${seed}" \
+      logger.base_exp_path="${RESULTS_ROOT}/${ENV_NAME}_${SYSTEM}_${task}_s${seed}" \
       logger.loggers.json.enabled=True \
       >> "${log}" 2>&1; then
       rm -rf "${tmpd}"
