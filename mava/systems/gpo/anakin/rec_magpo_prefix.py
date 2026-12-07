@@ -516,9 +516,13 @@ def get_learner_fn(
 
 
 def learner_setup(
-    env: MarlEnv, keys: chex.Array, config: DictConfig
-) -> Tuple[LearnerFn[LearnerState], Actor, LearnerState]:
-    """Initialise learner_fn, network, optimiser, environment and states."""
+    env: MarlEnv, keys: chex.Array, config: DictConfig, return_guider_fn: bool = False
+) -> Tuple[Any, ...]:
+    """Initialise learner_fn, network, optimiser, environment and states.
+
+    return_guider_fn=True のときは、末尾に guider(Sable)の行動選択関数も返す(推論時の評価用)。
+    既定(False)の戻り値は従来どおり (learn, actor_network, init_learner_state)。
+    """
     # Get available TPU cores.
     n_devices = len(jax.devices())
 
@@ -667,6 +671,8 @@ def learner_setup(
         hstates=hstates,
     )
 
+    if return_guider_fn:
+        return learn, actor_network, init_learner_state, apply_fns[0]
     return learn, actor_network, init_learner_state
 
 

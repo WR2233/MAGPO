@@ -93,6 +93,19 @@ run_one() {
   if [ -n "${NUM_ENVS:-}" ]; then
     overrides+=("arch.num_envs=${NUM_ENVS}")
   fi
+  # チェックポイント保存(推論時の故障評価用)。SAVE_CKPT=1 で、最良点と最終点の両方を残す。
+  #   最良点: Checkpointer の best_fn(評価の episode return 最大)で max_to_keep=1 が残す
+  #   最終点: keep_period を最終ステップにして、周期の倍数として消されないようにする
+  # 保存先は cwd 基準なので、並列 run が衝突しないよう rel_dir に run 名を含める。1 run = 1 ディレクトリ(checkpoints/<model>/ckpt/<step>)。
+  if [ "${SAVE_CKPT:-0}" = "1" ]; then
+    local final_step
+    final_step="$("${PY}" jobs/final_step.py "${script}" "${envargs[@]}" "${overrides[@]}" system.total_timesteps=null 2>/dev/null | tail -n 1)"
+    case "${final_step}" in ''|*[!0-9]*) echo "ERROR: 最終ステップを計算できない: '${final_step}'" >&2; return 1 ;; esac
+    overrides+=("logger.checkpointing.save_model=True" \
+      "logger.checkpointing.save_args.rel_dir=${RESULTS_ROOT}/${ENV_NAME}_${SYSTEM}_${task}_s${seed}/checkpoints" \
+      "logger.checkpointing.save_args.checkpoint_uid=ckpt" \
+      "logger.checkpointing.save_args.keep_period=${final_step}")
+  fi
   # run ごとの専用 TMPDIR(同時JITコンパイル時の /tmp 競合による ptxas エラー対策)
   local tmpd="$PWD/tmp/${PJM_JOBID:-local}_${SYSTEM}_${task}_s${seed}"
   mkdir -p "${tmpd}"
