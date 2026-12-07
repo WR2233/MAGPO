@@ -66,6 +66,8 @@ MODULES = {
 ENVS: Dict[str, Dict[str, Any]] = {
     "coordsum": {"stop_action": None},  # 0 = 全員の和への寄与ゼロ
     "rware": {"stop_action": 0},  # 0 = NOOP(何もしない)
+    # SMAX: 0 は「北へ移動」。4 が stop(死んだユニットも常にこれだけ選べる = 置き換えても変化なし)
+    "smax": {"stop_action": 4, "scenario_key": "env.scenario.task_name"},
 }
 
 
@@ -74,7 +76,8 @@ def make_config(
 ) -> DictConfig:
     """学習時と同じハイパーパラメータで設定を組む(ネットワークの形を合わせるため)。"""
     _, ov = coordsum_overrides.build(method.train_system, task, env_name)
-    overrides = [f"env={env_name}", f"env/scenario={task}", *ov]
+    scenario = f"{ENVS[env_name].get('scenario_key', 'env/scenario')}={task}"  # SMAX だけ指定のキーが違う
+    overrides = [f"env={env_name}", scenario, *ov]
     overrides += [f"arch.num_absolute_metric_eval_episodes={episodes}", "system.total_timesteps=null"]
     overrides += extra or []  # 学習時に変えた設定(最小テストなど)を合わせるための追加 override
     with initialize_config_dir(
@@ -201,17 +204,20 @@ def main() -> None:
         t0 = time.time()
         faulty = with_agent_fault(act_fn, agent, p, stop_action)
         evaluator = get_eval_fn(eval_env, faulty, config, absolute_metric=True)
-        ret = jax.block_until_ready(evaluator(params, eval_keys, state)["episode_return"])
-        ret = jnp.asarray(ret).reshape(-1)
+        res = jax.block_until_ready(evaluator(params, eval_keys, state))
+        ret = jnp.asarray(res["episode_return"]).reshape(-1)
+        # 勝敗を返す環境(SMAX)だけ勝率(%)も記録する。それ以外は空欄
+        won = res.get("won_episode") if hasattr(res, "get") else None
+        win_rate = "" if won is None else float(jnp.asarray(won, dtype=jnp.float32).mean() * 100)
         row = {
             "method": a.method, "env": a.env, "task": a.task, "seed": a.seed,
             "ckpt": a.ckpt, "step": step, "agent": "" if agent is None else agent, "p": p, "n_episodes": int(ret.size),
             "mean": float(ret.mean()), "std": float(ret.std()),
-            "sem": float(ret.std() / jnp.sqrt(ret.size)),
+            "sem": float(ret.std() / jnp.sqrt(ret.size)), "win_rate": win_rate,
         }
         rows.append(row)
         print(f"{a.method} agent={row['agent']!s:>2} p={p:<5} return={row['mean']:.2f} "
-              f"± {row['sem']:.2f} ({time.time() - t0:.1f}s)", flush=True)
+              f"± {row['sem']:.2f} win={row['win_rate']} ({time.time() - t0:.1f}s)", flush=True)
 
     new = not os.path.exists(a.out)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
