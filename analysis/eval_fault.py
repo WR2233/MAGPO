@@ -68,11 +68,14 @@ ENVS: Dict[str, Dict[str, Any]] = {
 }
 
 
-def make_config(method: Method, env_name: str, task: str, episodes: int) -> DictConfig:
+def make_config(
+    method: Method, env_name: str, task: str, episodes: int, extra: Optional[list] = None
+) -> DictConfig:
     """学習時と同じハイパーパラメータで設定を組む(ネットワークの形を合わせるため)。"""
     _, ov = coordsum_overrides.build(method.train_system, task, env_name)
     overrides = [f"env={env_name}", f"env/scenario={task}", *ov]
     overrides += [f"arch.num_absolute_metric_eval_episodes={episodes}", "system.total_timesteps=null"]
+    overrides += extra or []  # 学習時に変えた設定(最小テストなど)を合わせるための追加 override
     with initialize_config_dir(
         config_dir=os.path.join(ROOT, "mava", "configs", "default"), version_base="1.2"
     ):
@@ -169,11 +172,13 @@ def main() -> None:
     ap.add_argument("--eval-seed", type=int, default=0)
     ap.add_argument("--ckpt", default="best", choices=["best", "final"],
                     help="best: 学習中の評価で return 最良の点 / final: 最終評価の点(どちらも SAVE_CKPT=1 で残る)")
+    ap.add_argument("--override", action="append", default=[],
+                    help="学習時に上書きした Hydra 設定を合わせる(複数可)。例: --override system.num_updates=4")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
     m = METHODS[a.method]
-    config = make_config(m, a.env, a.task, a.episodes)
+    config = make_config(m, a.env, a.task, a.episodes, a.override)
     run = f"{a.env}_{m.train_system}_{a.task}_s{a.seed}"
     ckpt_dir = os.path.abspath(os.path.join(a.run_root, run, "checkpoints"))
     final = os.path.join(ckpt_dir, m.model_name, "ckpt")

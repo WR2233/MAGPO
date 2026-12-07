@@ -170,7 +170,7 @@ class Checkpointer:
         # We want to ensure `major` versions match, but allow `minor` versions to differ
         # i.e. v0.1 and 0.2 are compatible, but v1.0 and v2.0 are not
         # Any breaking API changes should be reflected in the major version
-        assert (self._manager.metadata()["checkpointer_version"] // 1) == (
+        assert (self._metadata()["checkpointer_version"] // 1) == (
             CHECKPOINTER_VERSION // 1
         ), "Loaded checkpoint was created with a different major version of the checkpointer."
 
@@ -195,6 +195,14 @@ class Checkpointer:
 
         return restored_params, restored_hstates
 
+    def _metadata(self) -> Dict:
+        """保存時のメタデータを辞書で返す。
+
+        orbax 0.6.x は辞書を、0.11.x 以降は RootMetadata(辞書は custom_metadata)を返すため、両方に対応する。
+        """
+        md = self._manager.metadata()
+        return getattr(md, "custom_metadata", md)
+
     def get_cfg(self) -> DictConfig:
         """Return the metadata of the checkpoint.
 
@@ -203,4 +211,4 @@ class Checkpointer:
             DictConfig: metadata of the checkpoint.
 
         """
-        return DictConfig(self._manager.metadata())
+        return DictConfig(self._metadata())
