@@ -36,6 +36,7 @@ AGENTS="${AGENTS// /,}"
 PS="${PS// /,}"
 
 cd "${PJM_O_WORKDIR:-$PWD}"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"   # このチェックアウトの mava を使う(.venv を共有していると別の場所を読む)
 mkdir -p logs "${OUT_DIR}"
 PY="$PWD/.venv/bin/python"
 [ -x "${PY}" ] || { echo "ERROR: ${PY} not found" >&2; exit 1; }

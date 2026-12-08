@@ -13,6 +13,7 @@ set -euo pipefail
 TASK="${TASK:-3x10-30}"; SEED="${SEED:-1}"; CKPT="${CKPT:-best}"
 OUT_DIR="${OUT_DIR:-results_action_probs}"
 cd "${PJM_O_WORKDIR:-$PWD}"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"   # このチェックアウトの mava を使う(.venv を共有していると別の場所を読む)
 export TMPDIR="$PWD/tmp/probs_${PJM_JOBID:-local}"   # /tmp での ptxas の失敗を避ける
 mkdir -p logs "${OUT_DIR}" "${TMPDIR}"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false

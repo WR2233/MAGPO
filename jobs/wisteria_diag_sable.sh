@@ -10,6 +10,7 @@
 
 set -euo pipefail
 cd "${PJM_O_WORKDIR:-$PWD}"
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"   # このチェックアウトの mava を使う(.venv を共有していると別の場所を読む)
 export TMPDIR="$PWD/tmp/diag_${PJM_JOBID:-local}"
 mkdir -p logs "${TMPDIR}"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
