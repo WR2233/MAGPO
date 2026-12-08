@@ -15,7 +15,9 @@
 import argparse
 import csv
 import importlib
+import itertools
 import os
+import random
 import sys
 import time
 from dataclasses import dataclass
@@ -173,6 +175,10 @@ def main() -> None:
     ap.add_argument("--agents", default="all", help="all か、カンマ区切りの agent 添字")
     ap.add_argument("--ps", default="0,0.1,0.25,0.5,1")
     ap.add_argument("--episodes", type=int, default=320)
+    ap.add_argument("--ks", type=int, nargs="+", default=None,
+                    help="同時に止める台数(複数可)。指定すると agent の組を掃引する(--agents は無視)。例: --ks 1 2 3")
+    ap.add_argument("--max-sets", type=int, default=10, help="--ks で、組の数がこれを超える k は固定乱数で抜き出す")
+    ap.add_argument("--together", action="store_true", help="k 台がそろって止まる(既定は各自独立に確率 p)")
     ap.add_argument("--eval-seed", type=int, default=0)
     ap.add_argument("--ckpt", default="best", choices=["best", "final"],
                     help="best: 学習中の評価で return 最良の点 / final: 最終評価の点(どちらも SAVE_CKPT=1 で残る)")
@@ -199,10 +205,20 @@ def main() -> None:
     eval_keys = jax.random.split(jax.random.PRNGKey(a.eval_seed), jax.device_count())
 
     rows = []
-    conds = [(None, 0.0)] + [(i, p) for i in agents for p in ps if p > 0]
-    for agent, p in conds:
+    if a.ks is None:
+        targets = [(i,) for i in agents]
+    else:
+        targets = []
+        for k in a.ks:
+            sets = list(itertools.combinations(range(n_agents), k))
+            if len(sets) > a.max_sets:  # 手法・seed によらず同じ組になるように固定する
+                sets = sorted(random.Random(k).sample(sets, a.max_sets))
+            targets += sets
+    conds = [((), 0.0)] + [(g, p) for g in targets for p in ps if p > 0]
+    for group, p in conds:
+        agent = "+".join(map(str, group))
         t0 = time.time()
-        faulty = with_agent_fault(act_fn, agent, p, stop_action)
+        faulty = with_agent_fault(act_fn, group, p, stop_action, together=a.together)
         evaluator = get_eval_fn(eval_env, faulty, config, absolute_metric=True)
         res = jax.block_until_ready(evaluator(params, eval_keys, state))
         ret = jnp.asarray(res["episode_return"]).reshape(-1)
@@ -211,10 +227,13 @@ def main() -> None:
         win_rate = "" if won is None else float(jnp.asarray(won, dtype=jnp.float32).mean() * 100)
         row = {
             "method": a.method, "env": a.env, "task": a.task, "seed": a.seed,
-            "ckpt": a.ckpt, "step": step, "agent": "" if agent is None else agent, "p": p, "n_episodes": int(ret.size),
+            "ckpt": a.ckpt, "step": step, "agent": agent, "p": p, "n_episodes": int(ret.size),
             "mean": float(ret.mean()), "std": float(ret.std()),
             "sem": float(ret.std() / jnp.sqrt(ret.size)), "win_rate": win_rate,
         }
+        if a.ks is not None:
+            row["k"] = len(group)
+            row["together"] = int(a.together)
         rows.append(row)
         print(f"{a.method} agent={row['agent']!s:>2} p={p:<5} return={row['mean']:.2f} "
               f"± {row['sem']:.2f} win={row['win_rate']} ({time.time() - t0:.1f}s)", flush=True)

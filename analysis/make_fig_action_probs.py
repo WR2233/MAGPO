@@ -14,7 +14,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("dir"); ap.add_argument("--task", required=True); ap.add_argument("--seed", default="1")
 ap.add_argument("--ckpt", default="best"); ap.add_argument("--env-index", type=int, default=0)
 ap.add_argument("--steps", type=int, default=50, help="図A で描くステップ数")
-ap.add_argument("--outdir", default="figures"); ap.add_argument("--num", type=int, default=26)
+ap.add_argument("--outdir", default="figures/05_coordsum_policy"); ap.add_argument("--num", type=int, default=26)
 a = ap.parse_args()
 
 METHODS = [("magpo_student", "MAGPO student"), ("magpo_guider", "MAGPO guider"), ("sable", "Sable"), ("mappo", "MAPPO")]

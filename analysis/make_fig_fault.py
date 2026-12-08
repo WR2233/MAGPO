@@ -11,7 +11,7 @@ plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]  # 日本語ラ�
 
 ap = argparse.ArgumentParser()
 ap.add_argument("dir"); ap.add_argument("--env", required=True); ap.add_argument("--task", required=True)
-ap.add_argument("--outdir", default="figures"); ap.add_argument("--num", default="20", help="図の通し番号(figures/ の命名規則 NN_名前.png)")
+ap.add_argument("--outdir", default="figures/04_with_fault"); ap.add_argument("--num", default="20", help="図の通し番号(figures/ の命名規則 NN_名前.png)")
 a = ap.parse_args()
 
 # 手法ごとの見た目: 色は同じ手法族に同じ色、guider は破線 + 別マーカー(色だけに頼らない)

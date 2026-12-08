@@ -371,7 +371,7 @@ def fig_normalized_by_method(ours, set_name, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", default="codedefault", choices=list(C.SETS))
-    ap.add_argument("--outdir", default="figures")
+    ap.add_argument("--outdir", default="figures/01_reproduction")
     ap.add_argument("--only", default="1,2,3,4,5,6,7", help="作る図の番号(カンマ区切り)")
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)

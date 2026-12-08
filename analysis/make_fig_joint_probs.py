@@ -13,7 +13,7 @@ plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser()
 ap.add_argument("dir"); ap.add_argument("--task", required=True); ap.add_argument("--seed", default="1")
 ap.add_argument("--ckpt", default="best"); ap.add_argument("--targets", type=int, nargs="+", required=True)
-ap.add_argument("--outdir", default="figures"); ap.add_argument("--num", type=int, default=36)
+ap.add_argument("--outdir", default="figures/05_coordsum_policy"); ap.add_argument("--num", type=int, default=36)
 a = ap.parse_args()
 
 METHODS = [("magpo_student", "MAGPO student"), ("magpo_guider", "MAGPO guider"), ("sable", "Sable"), ("mappo", "MAPPO")]

@@ -29,3 +29,22 @@ def test_continuous_action_and_custom_stop():
     cont = lambda params, ts, key, st: (jnp.ones((10, 3, 2)), st)
     a, _ = with_agent_fault(cont, 0, 1.0, stop_action=-1.0)(None, None, jax.random.PRNGKey(0), None)
     assert a.shape == (10, 3, 2) and (a[:, 0] == -1).all() and (a[:, 1:] == 1).all()
+
+
+def test_multiple_agents_independent_and_together() -> None:
+    def act_fn(params, timestep, key, actor_state):
+        return jnp.ones((4000, 4), dtype=jnp.int32), actor_state
+
+    key = jax.random.PRNGKey(0)
+    ind = with_agent_fault(act_fn, (1, 3), 0.5)(None, None, key, None)[0] == 0
+    assert not ind[:, 0].any() and not ind[:, 2].any()
+    assert abs(ind[:, 1].mean() - 0.5) < 0.03 and abs(ind[:, 3].mean() - 0.5) < 0.03
+    assert abs((ind[:, 1] & ind[:, 3]).mean() - 0.25) < 0.03  # 独立なら同時停止は p^2
+
+    tog = with_agent_fault(act_fn, (1, 3), 0.5, together=True)(None, None, key, None)[0] == 0
+    assert jnp.array_equal(tog[:, 1], tog[:, 3])
+
+    # 1台のときは、整数でも1要素の列でも同じ結果(過去の単一故障の評価と一致する)
+    a1 = with_agent_fault(act_fn, 1, 0.5)(None, None, key, None)[0]
+    a2 = with_agent_fault(act_fn, (1,), 0.5)(None, None, key, None)[0]
+    assert jnp.array_equal(a1, a2)
