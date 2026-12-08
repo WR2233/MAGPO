@@ -2,6 +2,8 @@
 
 各ステップで、同じ状態・同じ隠れ状態に対して乱数だけを変えて --samples 回行動をサンプリングし、頻度を確率とする。
 ネットワークを変更せず全手法で同じ方法になる。Sable / guider は自己回帰なので、出るのは前の agent の選び方を平均した周辺確率。
+3 agent のタスクでは、同じサンプルから同時分布も数える: joint[目標値, a0, a1, a2](同じ目標値の状態をまとめた回数)と、
+match[時間, env](その状態で 行動の和 = 目標値 となる確率)。
 軌道は、方策から1回サンプリングした行動で進める(評価と同じ確率的方策)。--eval-seed が同じなら、全手法で目標値の列は同じ。
 
 使い方: .venv/bin/python analysis/dump_action_probs.py --method magpo_student --task 3x10-30 --seed 1 --run-root results_fault --out probs.npz
@@ -42,8 +44,13 @@ def main() -> None:
     key, reset_key = jax.random.split(jax.random.PRNGKey(a.eval_seed))
     env_state, ts = jax.vmap(env.reset)(jax.random.split(reset_key, n_envs))
 
+    n_agents = int(config.system.num_agents)
+    max_target = 256  # 目標値の上限(保存前に使った範囲に切り詰める)
+    joint_shape = (max_target,) + (n_actions,) * n_agents if n_agents == 3 else (1,)
+    joint = jnp.zeros(int(np.prod(joint_shape)), jnp.int32)
+
     @jax.jit
-    def one_step(env_state, ts, state, key):
+    def one_step(env_state, ts, state, key, joint):
         key, act_key, sample_key = jax.random.split(key, 3)
         samples = jax.lax.map(
             lambda k: act_fn(params, ts, k, state)[0],
@@ -52,16 +59,26 @@ def main() -> None:
         )  # (samples, envs, agents)
         probs = jax.nn.one_hot(samples, n_actions).mean(0)  # (envs, agents, actions)
         action, state = act_fn(params, ts, act_key, state)
-        target = ts.observation.agents_view[:, 0, 0]
+        target = ts.observation.agents_view[:, 0, -1]  # 先頭は agent 番号の one-hot、末尾が目標値
+        match = (samples.sum(-1) == target).mean(0)  # (envs,)
+        if n_agents == 3:
+            idx = jnp.broadcast_to(target, samples.shape[:2])
+            for i in range(n_agents):
+                idx = idx * n_actions + samples[..., i]
+            joint = joint.at[idx.reshape(-1)].add(1)
         env_state, ts = jax.vmap(env.step)(env_state, action)
-        return env_state, ts, state, key, (probs, target, action, ts.reward[:, 0])
+        return env_state, ts, state, key, joint, (probs, target, action, ts.reward[:, 0], match)
 
     records = []
     for _ in range(env.time_limit):
-        env_state, ts, state, key, rec = one_step(env_state, ts, state, key)
+        env_state, ts, state, key, joint, rec = one_step(env_state, ts, state, key, joint)
         records.append(jax.device_get(rec))
-    probs, target, action, reward = (np.stack(x) for x in zip(*records))  # 先頭の軸が時間
-    np.savez_compressed(a.out, probs=probs, target=target, action=action, reward=reward,
+    probs, target, action, reward, match = (np.stack(x) for x in zip(*records))  # 先頭の軸が時間
+    joint = np.asarray(joint).reshape(joint_shape)
+    if n_agents == 3:
+        joint = joint[: int(target.max()) + 1]
+        assert joint.sum() == target.size * a.samples, "同時分布の数え漏れ"
+    np.savez_compressed(a.out, probs=probs, target=target, action=action, reward=reward, match=match, joint=joint,
                         method=a.method, task=a.task, seed=a.seed, ckpt=a.ckpt, step=step, samples=a.samples)
     print(f"saved {a.out}: probs{probs.shape} mean episode return={reward.sum(0).mean():.1f}")
 
