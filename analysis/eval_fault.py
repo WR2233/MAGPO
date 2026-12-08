@@ -160,6 +160,8 @@ def build_act_fn(
             out, _, _, hs = sable_fn(p, timestep.observation, actor_state["hidden_state"], key)
             return out, {"hidden_state": hs}
 
+        act_fn.get_actions = sable_fn  # 診断用: 推論の関数と
+        act_fn.train_apply = sable_fn.func  # 学習の順伝播(sable_network.apply)
         hs = get_init_hidden_state(config.network.net_config, eval_batch)
         state = {"hidden_state": rep(hs)}
     return act_fn, params, state, eval_env, step
