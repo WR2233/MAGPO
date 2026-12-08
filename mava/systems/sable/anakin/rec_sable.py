@@ -272,8 +272,10 @@ def get_learner_fn(
             prev_hstates = tree.map(lambda x: jnp.take(x, batch_perm, axis=0), prev_hstates)
 
             # Shuffle agents
-            agent_perm = jax.random.permutation(agent_shuffle_key, config.system.num_agents)
-            batch = tree.map(lambda x: jnp.take(x, agent_perm, axis=2), batch)
+            # system.shuffle_agents=False(`+system.shuffle_agents=False`)で、収集時と同じ agent 順のまま学習する
+            if config.system.get("shuffle_agents", True):
+                agent_perm = jax.random.permutation(agent_shuffle_key, config.system.num_agents)
+                batch = tree.map(lambda x: jnp.take(x, agent_perm, axis=2), batch)
 
             # Concatenate time and agents
             batch = tree.map(concat_time_and_agents, batch)
