@@ -6,6 +6,9 @@
 match[時間, env](その状態で 行動の和 = 目標値 となる確率)。
 軌道は、方策から1回サンプリングした行動で進める(評価と同じ確率的方策)。--eval-seed が同じなら、全手法で目標値の列は同じ。
 
+--trace を付けると、RWARE の状態(agent の位置・向き・荷、棚の位置・要求、観測そのもの、行動マスク、エピソード終了)も保存する
+(各ステップで「行動を選ぶ直前の状態」。終了は、そのステップの行動で終わったか = done)。
+
 CoordSum 以外(--env rware など)では、目標値(target)・行動の和の一致(match)・同時分布は意味が無いので 0 で埋める(probs / action / reward は有効)。
 
 使い方: .venv/bin/python analysis/dump_action_probs.py --method magpo_student --task 3x10-30 --seed 1 --run-root results_fault --out probs.npz
@@ -31,6 +34,7 @@ def main() -> None:
     ap.add_argument("--samples", type=int, default=2000)
     ap.add_argument("--steps", type=int, default=None, help="記録するステップ数(既定は環境の時間制限)")
     ap.add_argument("--eval-seed", type=int, default=0)
+    ap.add_argument("--trace", action="store_true", help="RWARE の状態・観測・終了フラグも保存する")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
@@ -53,6 +57,20 @@ def main() -> None:
     joint_shape = (max_target,) + (n_actions,) * n_agents if (n_agents == 3 and a.env == "coordsum") else (1,)
     joint = jnp.zeros(int(np.prod(joint_shape)), jnp.int32)
 
+    def core_state(st):  # ラッパーの状態を剥がして Jumanji の State にする
+        while hasattr(st, "env_state"):
+            st = st.env_state
+        return st
+
+    def trace_of(env_state, ts):
+        st = core_state(env_state)
+        ag, sh = st.agents, st.shelves
+        return dict(
+            agent_x=ag.position.x.astype(jnp.uint8), agent_y=ag.position.y.astype(jnp.uint8), agent_dir=ag.direction.astype(jnp.uint8),
+            agent_carry=ag.is_carrying.astype(jnp.uint8), shelf_x=sh.position.x.astype(jnp.uint8), shelf_y=sh.position.y.astype(jnp.uint8),
+            shelf_req=sh.is_requested.astype(jnp.uint8), step_count=st.step_count.astype(jnp.int16),
+            obs=ts.observation.agents_view.astype(jnp.uint8), mask=ts.observation.action_mask.astype(jnp.uint8))
+
     @jax.jit
     def one_step(env_state, ts, state, key, joint):
         key, act_key, sample_key = jax.random.split(key, 3)
@@ -74,20 +92,23 @@ def main() -> None:
             for i in range(n_agents):
                 idx = idx * n_actions + samples[..., i]
             joint = joint.at[idx.reshape(-1)].add(1)
+        tr = trace_of(env_state, ts) if a.trace else {}
         env_state, ts = jax.vmap(env.step)(env_state, action)
-        return env_state, ts, state, key, joint, (probs, target, action, ts.reward[:, 0], match)
+        tr = {**tr, "done": ts.last(), "discount": ts.discount[:, 0]} if a.trace else {}
+        return env_state, ts, state, key, joint, (probs, target, action, ts.reward[:, 0], match, tr)
 
     records = []
     for _ in range(a.steps or env.time_limit):
         env_state, ts, state, key, joint, rec = one_step(env_state, ts, state, key, joint)
         records.append(jax.device_get(rec))
-    probs, target, action, reward, match = (np.stack(x) for x in zip(*records))  # 先頭の軸が時間
+    probs, target, action, reward, match = (np.stack(x) for x in zip(*[r[:5] for r in records]))  # 先頭の軸が時間
+    trace = {f"tr_{k}": np.stack([r[5][k] for r in records]) for k in (records[0][5] if a.trace else {})}
     joint = np.asarray(joint).reshape(joint_shape)
     if n_agents == 3 and a.env == "coordsum":
         joint = joint[: int(target.max()) + 1]
         assert joint.sum() == target.size * a.samples, "同時分布の数え漏れ"
     np.savez_compressed(a.out, probs=probs, target=target, action=action, reward=reward, match=match, joint=joint,
-                        method=a.method, env=a.env, task=a.task, seed=a.seed, ckpt=a.ckpt, step=step, samples=a.samples)
+                        method=a.method, env=a.env, task=a.task, seed=a.seed, ckpt=a.ckpt, step=step, samples=a.samples, **trace)
     print(f"saved {a.out}: probs{probs.shape} mean episode return={reward.sum(0).mean():.1f}")
 
 
