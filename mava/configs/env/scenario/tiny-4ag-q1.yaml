@@ -1,4 +1,4 @@
-# tiny-4ag-q1: tiny-4ag の request_queue_size を 1 に変えたもの(密度・agent 数の効果を分ける実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で tiny-4ag の行を使う)
+# tiny-4ag-q1: tiny-4ag の request_queue_size を 1 に変えたもの(密度・agent 数の効果を分ける実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で medium-4ag の行を使う)
 name: RobotWarehouse-v0
 task_name: tiny-4ag-q1
 

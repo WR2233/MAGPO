@@ -1,4 +1,4 @@
-# large-4ag-q16: large-4ag の request_queue_size を 16 に変えたもの(密度・agent 数の効果を分ける実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で large-4ag の行を使う)
+# large-4ag-q16: large-4ag の request_queue_size を 16 に変えたもの(密度・agent 数の効果を分ける実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で medium-4ag の行を使う)
 name: RobotWarehouse-v0
 task_name: large-4ag-q16
 

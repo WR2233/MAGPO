@@ -1,0 +1,14 @@
+# small-4ag-q2: small-4ag の request_queue_size を 2 にしたもの(密度実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で medium-4ag の行に統一)
+name: RobotWarehouse-v0
+task_name: small-4ag-q2
+
+task_config:
+  column_height: 8
+  shelf_rows: 2
+  shelf_columns: 3
+  num_agents: 4
+  sensor_range: 1
+  request_queue_size: 2
+
+env_kwargs:
+  {}  # there are no scenario specific env_kwargs for this env
