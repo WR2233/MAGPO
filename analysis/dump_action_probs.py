@@ -6,6 +6,8 @@
 match[時間, env](その状態で 行動の和 = 目標値 となる確率)。
 軌道は、方策から1回サンプリングした行動で進める(評価と同じ確率的方策)。--eval-seed が同じなら、全手法で目標値の列は同じ。
 
+CoordSum 以外(--env rware など)では、目標値(target)・行動の和の一致(match)・同時分布は意味が無いので 0 で埋める(probs / action / reward は有効)。
+
 使い方: .venv/bin/python analysis/dump_action_probs.py --method magpo_student --task 3x10-30 --seed 1 --run-root results_fault --out probs.npz
 """
 import argparse
@@ -15,24 +17,26 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from eval_fault import METHODS, build_act_fn, make_config
+from eval_fault import ENVS, METHODS, build_act_fn, make_config
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--method", required=True, choices=sorted(METHODS))
+    ap.add_argument("--env", default="coordsum", choices=sorted(ENVS))
     ap.add_argument("--task", required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--run-root", default="results_fault")
     ap.add_argument("--ckpt", default="best", choices=["best", "final"])
     ap.add_argument("--samples", type=int, default=2000)
+    ap.add_argument("--steps", type=int, default=None, help="記録するステップ数(既定は環境の時間制限)")
     ap.add_argument("--eval-seed", type=int, default=0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
     m = METHODS[a.method]
-    config = make_config(m, "coordsum", a.task, 320)
-    ckpt_dir = os.path.abspath(os.path.join(a.run_root, f"coordsum_{m.train_system}_{a.task}_s{a.seed}", "checkpoints"))
+    config = make_config(m, a.env, a.task, 320)
+    ckpt_dir = os.path.abspath(os.path.join(a.run_root, f"{a.env}_{m.train_system}_{a.task}_s{a.seed}", "checkpoints"))
     if not os.path.isdir(os.path.join(ckpt_dir, m.model_name, "ckpt")):
         raise SystemExit(f"チェックポイントが無い: {ckpt_dir}")
     act_fn, params, state, env, step = build_act_fn(m, config, ckpt_dir, a.ckpt)
@@ -46,7 +50,7 @@ def main() -> None:
 
     n_agents = int(config.system.num_agents)
     max_target = 256  # 目標値の上限(保存前に使った範囲に切り詰める)
-    joint_shape = (max_target,) + (n_actions,) * n_agents if n_agents == 3 else (1,)
+    joint_shape = (max_target,) + (n_actions,) * n_agents if (n_agents == 3 and a.env == "coordsum") else (1,)
     joint = jnp.zeros(int(np.prod(joint_shape)), jnp.int32)
 
     @jax.jit
@@ -59,9 +63,13 @@ def main() -> None:
         )  # (samples, envs, agents)
         probs = jax.nn.one_hot(samples, n_actions).mean(0)  # (envs, agents, actions)
         action, state = act_fn(params, ts, act_key, state)
-        target = ts.observation.agents_view[:, 0, -1]  # 先頭は agent 番号の one-hot、末尾が目標値
-        match = (samples.sum(-1) == target).mean(0)  # (envs,)
-        if n_agents == 3:
+        if a.env == "coordsum":
+            target = ts.observation.agents_view[:, 0, -1]  # 先頭は agent 番号の one-hot、末尾が目標値
+            match = (samples.sum(-1) == target).mean(0)  # (envs,)
+        else:  # 目標値・和の規則が無い環境
+            target = jnp.zeros(n_envs, jnp.int32)
+            match = jnp.zeros(n_envs)
+        if n_agents == 3 and a.env == "coordsum":
             idx = jnp.broadcast_to(target, samples.shape[:2])
             for i in range(n_agents):
                 idx = idx * n_actions + samples[..., i]
@@ -70,16 +78,16 @@ def main() -> None:
         return env_state, ts, state, key, joint, (probs, target, action, ts.reward[:, 0], match)
 
     records = []
-    for _ in range(env.time_limit):
+    for _ in range(a.steps or env.time_limit):
         env_state, ts, state, key, joint, rec = one_step(env_state, ts, state, key, joint)
         records.append(jax.device_get(rec))
     probs, target, action, reward, match = (np.stack(x) for x in zip(*records))  # 先頭の軸が時間
     joint = np.asarray(joint).reshape(joint_shape)
-    if n_agents == 3:
+    if n_agents == 3 and a.env == "coordsum":
         joint = joint[: int(target.max()) + 1]
         assert joint.sum() == target.size * a.samples, "同時分布の数え漏れ"
     np.savez_compressed(a.out, probs=probs, target=target, action=action, reward=reward, match=match, joint=joint,
-                        method=a.method, task=a.task, seed=a.seed, ckpt=a.ckpt, step=step, samples=a.samples)
+                        method=a.method, env=a.env, task=a.task, seed=a.seed, ckpt=a.ckpt, step=step, samples=a.samples)
     print(f"saved {a.out}: probs{probs.shape} mean episode return={reward.sum(0).mean():.1f}")
 
 
