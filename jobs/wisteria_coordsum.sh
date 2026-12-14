@@ -24,7 +24,9 @@ SEED_START="${SEED_START:-1}"
 SEED_END="${SEED_END:-1}"
 MAXPAR="${MAXPAR:-4}"            # 同時に走らせる run 数
 MODE="${MODE:-full}"             # test(20更新) | full(論文設定)
-ENV_NAME="${ENV_NAME:-coordsum}"          # coordsum | rware | smax(rware/smax は TASK にタスク名を空白区切りで渡す)
+ENV_NAME="${ENV_NAME:-coordsum}"          # coordsum | rware | smax | connector(rware/smax/connector は TASK にタスク名を空白区切りで渡す)
+# Hydra の env グループ名。params.csv の env_name(ENV_NAME)と違うときに指定する。例: ENV_NAME=connector ENV_CONFIG=vector-connector
+ENV_CONFIG="${ENV_CONFIG:-${ENV_NAME}}"
 RESULTS_ROOT="${RESULTS_ROOT:-results}"   # 結果の保存先(実験条件ごとに分けるため)
 
 if [ "${TASK}" = "all" ]; then TASKS="3x10-30 3x30-50 5x20-80 8x15-100"; else TASKS="${TASK}"; fi
@@ -66,7 +68,7 @@ run_one() {
   local envargs
   case "${ENV_NAME}" in
     smax) envargs=(env=smax "env.scenario.task_name=${task}") ;;
-    *)    envargs=(env="${ENV_NAME}" env/scenario="${task}") ;;
+    *)    envargs=(env="${ENV_CONFIG}" env/scenario="${task}") ;;
   esac
   local overrides=()
   while IFS= read -r line; do overrides+=("${line}"); done < <(echo "${spec}" | tail -n +2)
