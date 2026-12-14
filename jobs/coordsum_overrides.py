@@ -31,12 +31,17 @@ CSV_NAME = {"magpoold": "magpo", "ctds": "magpo"}  # params.csv 上の手法名
 # rware / smax の params.csv には magpo と happo の行しかない。mappo / sable の行が無いときは次の行で代用する
 #   mappo <- happo(探索空間が同じ)、sable <- magpo(ネットワーク・学習率・エポック等。alpha/delta は使わない)
 FALLBACK_NAME = {"mappo": "happo", "sable": "magpo"}
+# params.csv に行が無い派生タスク(request_queue_size や agent 数だけを変えた yaml)は、元のタスクの行を使う
+ALIAS = {
+    "large-4ag-q1": "large-4ag", "large-4ag-q6": "large-4ag", "large-4ag-q16": "large-4ag",
+    "tiny-4ag-q1": "tiny-4ag", "medium-2ag-q4": "medium-4ag", "medium-8ag-q4": "medium-4ag",
+}
 TASK_TO_CSV = {"3x10-30": "3x10", "3x30-50": "3x30", "5x20-80": "5x20", "8x15-100": "8x15"}
 CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "experiment_data", "params.csv")
 
 
 def load_row(system, task, env="coordsum"):
-    csv_task = TASK_TO_CSV[task] if env == "coordsum" else task
+    csv_task = TASK_TO_CSV[task] if env == "coordsum" else ALIAS.get(task, task)
     allrows = list(csv.DictReader(open(CSV_PATH)))
 
     def pick(name):

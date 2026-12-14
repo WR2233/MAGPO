@@ -1,0 +1,14 @@
+# medium-2ag-q4: medium-4ag の request_queue_size を 4、num_agents を 2 に変えたもの(密度・agent 数の効果を分ける実験用。ハイパーパラメータは coordsum_overrides.py の ALIAS で medium-4ag の行を使う)
+name: RobotWarehouse-v0
+task_name: medium-2ag-q4
+
+task_config:
+  column_height: 8
+  shelf_rows: 2
+  shelf_columns: 5
+  num_agents: 2
+  sensor_range: 1
+  request_queue_size: 4
+
+env_kwargs:
+  {}  # there are no scenario specific env_kwargs for this env
