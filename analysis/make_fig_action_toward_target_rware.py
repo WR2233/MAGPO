@@ -33,7 +33,6 @@ for c, (m, lab) in enumerate(METHODS):
                 if not np.isnan(G[k, b]) and G[k, b] >= 0.1: ax.text(b, k, f"{G[k, b]:.2f}", ha="center", va="center", fontsize=7, color="white" if G[k, b] > .5 else "#222")
         if cv == 0:   # 単体 agent が 3×3 の観測で見える範囲(距離 1 は必ず、距離 2 は斜めのときだけ)
             ax.axvspan(-0.5, 1.5, color="#f5a623", alpha=.18, lw=0); ax.axvspan(1.5, 2.5, color="#f5a623", alpha=.08, lw=0)
-        else:
         ax.set_xticks(range(len(BINS))); ax.set_xticklabels([f"{l}\n(n={n})" for l, n in zip(BL, cnt)], fontsize=7); ax.set_yticks(range(7)); ax.set_yticklabels(CATS if c == 0 else [], fontsize=8)
         if r == 0: ax.set_title(f"{lab}(途中終了 {early}/{E})", loc="left", fontsize=10, fontweight="bold")
         if c == 0: ax.set_ylabel("荷を持っていない" if cv == 0 else "荷を持っている")
