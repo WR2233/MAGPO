@@ -1,0 +1,14 @@
+# small-4ag-q4: small-4ag と同じ設定(要求 4、agent 4)。面積だけを変える対照実験用で、ハイパーパラメータは coordsum_overrides.py の ALIAS で medium-4ag の行に統一
+name: RobotWarehouse-v0
+task_name: small-4ag-q4
+
+task_config:
+  column_height: 8
+  shelf_rows: 2
+  shelf_columns: 3
+  num_agents: 4
+  sensor_range: 1
+  request_queue_size: 4
+
+env_kwargs:
+  {}  # there are no scenario specific env_kwargs for this env

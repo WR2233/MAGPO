@@ -36,6 +36,7 @@ FALLBACK_NAME = {"mappo": "happo", "sable": "magpo"}
 ALIAS = {t: "medium-4ag" for t in (
     "large-4ag-q1", "large-4ag-q4", "large-4ag-q6", "large-4ag-q16",
     "tiny-4ag-q1", "small-4ag-q2", "medium-2ag-q4", "medium-8ag-q4",
+    "tiny-4ag-q4", "small-4ag-q4", "xlarge-4ag-q4",   # 面積だけを変える対照(要求 4・agent 4 固定)
 )}
 TASK_TO_CSV = {"3x10-30": "3x10", "3x30-50": "3x30", "5x20-80": "5x20", "8x15-100": "8x15"}
 CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "experiment_data", "params.csv")
