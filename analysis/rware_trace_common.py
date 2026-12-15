@@ -11,18 +11,53 @@ METHODS = [("magpo_student", "MAGPO student"), ("magpo_guider", "MAGPO guider"),
 def geometry(task):
     size = task.split("-")[0]; H = 9 * ROWS[size] + 2; W = 3 * COLS[size] + 1; return H, W, np.array([[H - 1, W // 2 - 1], [H - 1, W // 2]])
 
-def categories(d, task):
+def requested(d):
+    """要求された棚だけを (T, E, Q) に詰めて返す(Q = 要求数)。carried は、荷として運ばれている棚(持っている agent の位置にある棚)。"""
+    sx, sy, sr = d["tr_shelf_x"].astype(int), d["tr_shelf_y"].astype(int), d["tr_shelf_req"].astype(bool)
+    Q = int(sr.sum(-1).max()); idx = np.argsort(~sr, axis=-1, kind="stable")[..., :Q]
+    rx, ry = np.take_along_axis(sx, idx, -1), np.take_along_axis(sy, idx, -1)
+    ar, ac, carry = d["tr_agent_x"].astype(int), d["tr_agent_y"].astype(int), d["tr_agent_carry"].astype(int)
+    carried = ((ar[..., None] == rx[:, :, None, :]) & (ac[..., None] == ry[:, :, None, :]) & (carry[..., None] == 1)).any(2)      # (T,E,Q)
+    return rx, ry, carried
+
+def assign(dsh, carry):
+    """荷を持っていない agent に、要求棚を貪欲に 1 つずつ割り当てる(距離の小さい組から確定)。割り当てが無ければ -1。dsh は (T,E,N,Q)、使えない棚は 999 以上。"""
+    T, E, N, Q = dsh.shape; D = np.where(carry[..., None] == 1, 1000, dsh).reshape(-1, N, Q); res = np.full((D.shape[0], N), -1)
+    for k in range(D.shape[0]):
+        m = D[k].copy()
+        for _ in range(min(N, Q)):
+            i, j = np.unravel_index(m.argmin(), m.shape)
+            if m[i, j] >= 999: break
+            res[k, i] = j; m[i, :] = 1000; m[:, j] = 1000
+    return res.reshape(T, E, N)
+
+def categories(d, task, mode="nearest"):
+    """行動確率を 7 分類に足し合わせる。mode: nearest = 最寄りの要求棚 / assigned = agent ごとに割り当てた要求棚 / any = どれか 1 つの要求棚に近づけば接近。
+    荷を持っている agent の目標は、どの mode でも最寄りの荷降ろし場。戻り値は (C, dist, carry)。dist は最寄りの目標(any も最寄り)までの距離。"""
     H, W, GOALS = geometry(task)
     P = d["probs"]; ar, ac, dr_ = d["tr_agent_x"].astype(int), d["tr_agent_y"].astype(int), d["tr_agent_dir"].astype(int); carry = d["tr_agent_carry"].astype(int)
-    sx, sy, sr = d["tr_shelf_x"].astype(int), d["tr_shelf_y"].astype(int), d["tr_shelf_req"].astype(bool)
-    dg = np.abs(ar[..., None] - GOALS[:, 0]) + np.abs(ac[..., None] - GOALS[:, 1]); ig = dg.argmin(-1)
-    dsh = np.abs(ar[..., None] - sx[:, :, None, :]) + np.abs(ac[..., None] - sy[:, :, None, :]); dsh = np.where(sr[:, :, None, :], dsh, 999); isb = dsh.argmin(-1)
-    tr_s = np.take_along_axis(np.broadcast_to(sx[:, :, None, :], dsh.shape), isb[..., None], -1)[..., 0]; tc_s = np.take_along_axis(np.broadcast_to(sy[:, :, None, :], dsh.shape), isb[..., None], -1)[..., 0]
-    tr = np.where(carry == 1, GOALS[ig, 0], tr_s); tc = np.where(carry == 1, GOALS[ig, 1], tc_s)
-    dist = np.abs(ar - tr) + np.abs(ac - tc)
-    good = np.stack([tr < ar, tc > ac, tr > ar, tc < ac], -1)                                        # (T,E,N,4) 近づく向き
+    rx, ry, carried = requested(d)
+    dg = np.abs(ar[..., None] - GOALS[:, 0]) + np.abs(ac[..., None] - GOALS[:, 1]); ig = dg.argmin(-1); gr, gc = GOALS[ig, 0], GOALS[ig, 1]
+    dsh = np.abs(ar[..., None] - rx[:, :, None, :]) + np.abs(ac[..., None] - ry[:, :, None, :]); avail = ~carried[:, :, None, :] & np.ones_like(dsh, bool)
+    dsh = np.where(avail, dsh, 999); near = dsh.argmin(-1); dn = dsh.min(-1)
+    sel = near
+    if mode == "assigned":
+        asg = assign(dsh, carry); sel = np.where(asg >= 0, asg, near)
+    tr_s = np.take_along_axis(np.broadcast_to(rx[:, :, None, :], dsh.shape), sel[..., None], -1)[..., 0]; tc_s = np.take_along_axis(np.broadcast_to(ry[:, :, None, :], dsh.shape), sel[..., None], -1)[..., 0]
+    tr = np.where(carry == 1, gr, tr_s); tc = np.where(carry == 1, gc, tc_s)
+    dist = np.where(carry == 1, np.abs(ar - gr) + np.abs(ac - gc), dn)
+    nr_ = np.clip(ar + DR[dr_], 0, H - 1); nc_ = np.clip(ac + DC[dr_], 0, W - 1)
+    if mode == "any":
+        ok = avail & (dsh < 999)
+        good = np.stack([((rx[:, :, None, :] < ar[..., None]) & ok).any(-1), ((ry[:, :, None, :] > ac[..., None]) & ok).any(-1),
+                         ((rx[:, :, None, :] > ar[..., None]) & ok).any(-1), ((ry[:, :, None, :] < ac[..., None]) & ok).any(-1)], -1)
+        appr = ((np.abs(nr_[..., None] - rx[:, :, None, :]) + np.abs(nc_[..., None] - ry[:, :, None, :]) < dsh) & ok).any(-1)
+        gG = np.stack([gr < ar, gc > ac, gr > ar, gc < ac], -1); good = np.where(carry[..., None] == 1, gG, good)
+        appr = np.where(carry == 1, (np.abs(nr_ - gr) + np.abs(nc_ - gc)) < dist, appr)
+    else:
+        good = np.stack([tr < ar, tc > ac, tr > ar, tc < ac], -1)
+        appr = (np.abs(nr_ - tr) + np.abs(nc_ - tc)) < (np.abs(ar - tr) + np.abs(ac - tc))
     def isgood(dirs): return np.take_along_axis(good, dirs[..., None], -1)[..., 0]
-    nr_ = np.clip(ar + DR[dr_], 0, H - 1); nc_ = np.clip(ac + DC[dr_], 0, W - 1); appr = (np.abs(nr_ - tr) + np.abs(nc_ - tc)) < dist
     cur = isgood(dr_); out = []
     for a_, sgn in ((2, -1), (3, 1)):
         nd = (dr_ + sgn) % 4; ng = isgood(nd); out.append((ng & ~cur, ~ng & cur, ~((ng & ~cur) | (~ng & cur))))
