@@ -4,12 +4,12 @@
 #
 # 使い方(Wisteria のログインノードで):
 #   pjsub -L rscgrp=share-debug -L elapse=00:30:00 \
-#     -x METHOD=magpo_student -x TASK=3x10-30 -x SEEDS=1 -x RUN_ROOT=results_fault jobs/wisteria_fault_eval.sh
+#     -x METHOD=magpo_student -x TASK=3x10-30 -x SEEDS=1 -x RUN_ROOT=results/train/fault jobs/wisteria_fault_eval.sh
 # 環境変数: METHOD(magpo_student|magpo_guider|sable|mappo) TASK SEEDS(空白区切り。例 "1 2 3") RUN_ROOT
 #   ENV_NAME(既定 coordsum。rware など)
 #   CKPTS(既定 "best final") AGENTS(既定 all。複数なら "0 3") PS(既定 0,0.1,0.25,0.5,1。複数なら "0.5 1") EPISODES(既定 320)
 #   ※ pjsub -x の値にカンマは使えない(次の変数の区切りになる)。空白区切りで渡す
-#   OUT_DIR(既定 results_fault_eval) EXTRA_ARGS(例 "--override system.num_updates=20")
+#   OUT_DIR(既定 results/fault_eval/all) EXTRA_ARGS(例 "--override system.num_updates=20")
 #
 # 注意: #PJM 行の行末にコメントを書くと pjsub がエラーになる。
 #PJM -g gg45
@@ -29,7 +29,7 @@ CKPTS="${CKPTS:-best final}"
 AGENTS="${AGENTS:-all}"
 PS="${PS:-0,0.1,0.25,0.5,1}"
 EPISODES="${EPISODES:-320}"
-OUT_DIR="${OUT_DIR:-results_fault_eval}"
+OUT_DIR="${OUT_DIR:-results/fault_eval/all}"
 EXTRA_ARGS="${EXTRA_ARGS:-}"
 # pjsub -x は値のカンマを「次の変数の区切り」と解釈するので、AGENTS と PS は空白区切りでも渡せるようにする(例 -x "PS=0.5 1")
 AGENTS="${AGENTS// /,}"

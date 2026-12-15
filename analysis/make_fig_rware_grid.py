@@ -1,5 +1,5 @@
 """RWARE の地図の大きさ × agent 数の格子で、手法ごとの最終 return を比べる。
-データ: runs/results_fault(1 倍)、runs/results_x2_rware(large-4ag は 2 倍の run の 2000 万ステップ時点を 1 倍の代わりに使う)。
+データ: results/train/fault(1 倍)、results/train/x2_rware(large-4ag は 2 倍の run の 2000 万ステップ時点を 1 倍の代わりに使う)。
 指標: 学習中の評価 return の最後 10 点(1 倍の終点まで)の平均を seed ごとに出し、seed 平均と標準偏差。
 上段: 絶対値。下段: 各マスで最良手法を 1 とした比(マスごとに桁が違うため)。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_grid.py [--num 78]"""
@@ -26,14 +26,14 @@ def final(p):
     return y[st <= END][-10:].mean()
 
 val = {}; src = {}  # (size, agents, system) -> [seed ごとの値]
-for root in ("results_fault", "results_x2_rware"):
-    for p in glob.glob(os.path.join(ROOT, "runs", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
+for root in ("fault", "x2_rware"):
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(r"rware_(\w+?)_(tiny|small|medium|large)-(\d)ag_s(\d+)/", p)   # -hard / -easy は除く
         if not m: continue
         s, size, ag, seed = m[1].replace("magpoold", "magpo"), m[2], int(m[3]), int(m[4])
-        if root == "results_x2_rware" and (size, ag) != ("large", 4): continue
-        if root == "results_fault" and (size, ag) == ("large", 4): continue
-        val.setdefault((size, ag, s), []).append(final(p)); src[(size, ag)] = "2x" if root == "results_x2_rware" else "1x"
+        if root == "x2_rware" and (size, ag) != ("large", 4): continue
+        if root == "fault" and (size, ag) == ("large", 4): continue
+        val.setdefault((size, ag, s), []).append(final(p)); src[(size, ag)] = "2x" if root == "x2_rware" else "1x"
 
 CM = LinearSegmentedColormap.from_list("b", ["#ffffff", "#9dc8f7", "#338ced", "#0e3d7e"])
 fig, axs = plt.subplots(2, 3, figsize=(15, 8.6), facecolor=SURF, layout="constrained")

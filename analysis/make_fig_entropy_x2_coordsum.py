@@ -1,5 +1,5 @@
 """CoordSum 2 倍学習の学習ログ(TRAINER 行の Entropy)から、方策のエントロピーの推移を手法ごとに描く。
-データ: runs/logs_x2_coordsum/coordsum_<手法>_<タスク>_s<seed>_<ジョブ>.out(Wisteria の logs/ から rsync)。
+データ: results/logs/x2_coordsum/coordsum_<手法>_<タスク>_s<seed>_<ジョブ>.out(Wisteria の logs/ から rsync)。
 TRAINER 行は評価ごとに 1 行(244 行)。MAGPO の Entropy は、その行に Guider loss があるので、学習側(student か guider か)の
 どちらかは未確認。手法間の絶対値の比較には注意(Sable は Sable の方策、MAPPO は actor の方策)。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_entropy_x2_coordsum.py [--num 89]"""
@@ -16,7 +16,7 @@ NUM = int(sys.argv[sys.argv.index("--num") + 1]) if "--num" in sys.argv else 89
 TASKS = [("3x10-30", 10), ("3x30-50", 30), ("5x20-80", 20), ("8x15-100", 15)]   # (タスク, 行動数 = 一様なときのエントロピーは ln 行動数)
 ansi = re.compile(r"\x1b\[[0-9;]*m")
 D = {}
-for p in glob.glob(os.path.join(ROOT, "runs", "logs_x2_coordsum", "coordsum_*.out")):
+for p in glob.glob(os.path.join(ROOT, "results", "logs", "x2_coordsum", "coordsum_*.out")):
     m = re.search(r"coordsum_(\w+?)_(\d+x\d+-\d+)_s(\d)_", p)
     ent = [float(x) for x in re.findall(r"Entropy: ([-\d.]+)", ansi.sub("", open(p, errors="ignore").read())) if True]
     D.setdefault((m[1].replace("magpoold", "magpo"), m[2]), []).append(np.array(ent))

@@ -11,7 +11,7 @@ match[時間, env](その状態で 行動の和 = 目標値 となる確率)。
 
 CoordSum 以外(--env rware など)では、目標値(target)・行動の和の一致(match)・同時分布は意味が無いので 0 で埋める(probs / action / reward は有効)。
 
-使い方: .venv/bin/python analysis/dump_action_probs.py --method magpo_student --task 3x10-30 --seed 1 --run-root results_fault --out probs.npz
+使い方: .venv/bin/python analysis/dump_action_probs.py --method magpo_student --task 3x10-30 --seed 1 --run-root results/train/fault --out probs.npz
 """
 import argparse
 import os
@@ -29,7 +29,7 @@ def main() -> None:
     ap.add_argument("--env", default="coordsum", choices=sorted(ENVS))
     ap.add_argument("--task", required=True)
     ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--run-root", default="results_fault")
+    ap.add_argument("--run-root", default="results/train/fault")
     ap.add_argument("--ckpt", default="best", choices=["best", "final"])
     ap.add_argument("--samples", type=int, default=2000)
     ap.add_argument("--steps", type=int, default=None, help="記録するステップ数(既定は環境の時間制限)")

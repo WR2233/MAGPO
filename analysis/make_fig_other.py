@@ -1,5 +1,5 @@
 """RWARE / SMAX / CoordSum の追加実験(2 倍学習の MAGPO・MAPPO・SABLE、delta=1 の MAGPO)を論文と重ねて描く。
-データ: runs/results_x2_other, runs/results_delta1(metrics.json を直接読む)と experiment_data/experiment_data.json(論文)。
+データ: results/train/x2_other, results/train/delta1(metrics.json を直接読む)と experiment_data/experiment_data.json(論文)。
 指標: RWARE・CoordSum は mean_episode_return、SMAX は win_rate。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_other.py [--outdir figures]"""
 import csv, glob, json, os, re, sys
@@ -52,11 +52,11 @@ def paper(env, system, task):
     return ss[0][0][:n], y.mean(0), y.std(0, ddof=1), y
 
 
-x2 = load_ours(os.path.join(ROOT, "runs", "results_x2_other"))
-d1 = load_ours(os.path.join(ROOT, "runs", "results_delta1"))
+x2 = load_ours(os.path.join(ROOT, "results", "train", "x2_other"))
+d1 = load_ours(os.path.join(ROOT, "results", "train", "delta1"))
 # 対照: params.csv の delta(seed 1)。CoordSum は既存の旧版の実行結果の seed 1 を使う
-dd = load_ours(os.path.join(ROOT, "runs", "results_deltadef"))
-dd.update({k: v for k, v in load_ours(os.path.join(ROOT, "runs", "results_old"), only_seed=1).items() if k[0] == "coordsum"})
+dd = load_ours(os.path.join(ROOT, "results", "train", "deltadef"))
+dd.update({k: v for k, v in load_ours(os.path.join(ROOT, "results", "train", "old"), only_seed=1).items() if k[0] == "coordsum"})
 
 # ---- 図 12: 2 倍学習(MAGPO / MAPPO / SABLE) ----
 fig, axs = plt.subplots(1, 2, figsize=(13, 4.8), facecolor=SURF)

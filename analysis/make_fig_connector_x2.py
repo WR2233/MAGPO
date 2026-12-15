@@ -16,7 +16,7 @@ def curve(p):
     return np.array([sd[k]["step_count"] for _, k in ks]), np.array([np.mean(sd[k]["mean_episode_return"]) for _, k in ks])
 fig, ax = plt.subplots(figsize=(9, 5.5), facecolor=SURF, layout="constrained"); ax.set_facecolor(SURF); ax.grid(color=GRID)
 for s, name in (("magpoold", "magpo"), ("sable", "sable"), ("mappo", "mappo")):
-    cs = [curve(p) for p in sorted(glob.glob(os.path.join(ROOT, "runs", "results_x2_connector", f"connector_{s}_con-10x10x10a_s*", "json", "**", "metrics.json"), recursive=True))]
+    cs = [curve(p) for p in sorted(glob.glob(os.path.join(ROOT, "results", "train", "x2_connector", f"connector_{s}_con-10x10x10a_s*", "json", "**", "metrics.json"), recursive=True))]
     n = min(len(c[1]) for c in cs); x = cs[0][0][:n]; Y = np.stack([c[1][:n] for c in cs])
     ax.plot(x, Y.mean(0), color=COLOR[name], lw=2, label=LABEL[name]); ax.fill_between(x, Y.min(0), Y.max(0), color=COLOR[name], alpha=.15)
     print(name, len(cs), "seeds final(last10 mean)=", round(float(Y[:, -10:].mean()), 3), [round(float(v), 3) for v in Y[:, -10:].mean(1)])

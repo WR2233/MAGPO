@@ -1,5 +1,5 @@
 """RWARE large-4ag-hard の 2 倍学習(3 seed)の学習曲線。論文(1 倍、10 seed)と重ねる。
-データ: runs/results_x2_rware/*/json/**/metrics.json、experiment_data/experiment_data.json(論文)。
+データ: results/train/x2_rware/*/json/**/metrics.json、experiment_data/experiment_data.json(論文)。
 横軸: 更新数 と 実行時間(時間)の2種類の図(--num, --num+1)を出す。実行時間は評価回ごとの elapsed_time(seed 間の中央値)。
 注意: ours は 1 GPU で 3 run 同時実行(MAXPAR=3)。論文の実行環境は不明。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_x2_rware.py [--num 64] [--task large-4ag-hard]"""
@@ -14,7 +14,7 @@ from common import COLOR, LABEL, SURF, INK, INK2, style_ax
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d
 NUM, TASK = int(arg("--num", 64)), arg("--task", "large-4ag-hard")
-ROOTDIR, LAB = arg("--root", "results_x2_rware"), arg("--label", "2x")  # 1 倍の run(results_fault)なら --root results_fault --label 1x
+ROOTDIR, LAB = arg("--root", "x2_rware"), arg("--label", "2x")  # 1 倍の run(fault)なら --root fault --label 1x
 KEY = "mean_episode_return"
 OUT = os.path.join(ROOT, "figures", "01_reproduction" if LAB == "1x" else "02_training_x2"); os.makedirs(OUT, exist_ok=True)  # 1 倍は再現、それ以外は学習時間を延ばした比較
 
@@ -26,14 +26,14 @@ STEPS_PER_UPDATE = 16384  # 64 env x 256 step。2440 更新 = 39976960 step
 
 def load(root):
     out = {}
-    for p in glob.glob(os.path.join(ROOT, "runs", root, f"rware_*_{TASK}_s*", "json", "**", "metrics.json"), recursive=True):
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, f"rware_*_{TASK}_s*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(r"rware_(\w+?)_" + re.escape(TASK) + r"_s(\d+)/", p)
         d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))
         sd = next(v for k, v in a.items() if k.startswith("seed_"))
         out.setdefault(m[1].replace("magpoold", "magpo"), {})[int(m[2])] = curve(sd)
     return out
 ours = load(ROOTDIR)
-ours4 = load("results_x4_rware")  # あれば(Sable 4 倍など)重ねる
+ours4 = load("x4_rware")  # あれば(Sable 4 倍など)重ねる
 paper = json.load(open(os.path.join(ROOT, "experiment_data", "experiment_data.json")))["RobotWarehouse"][TASK]
 def paper_curve(s):
     ss = [curve(v) for k, v in paper[s].items() if k.startswith("seed_")]

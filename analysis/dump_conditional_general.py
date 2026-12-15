@@ -7,7 +7,7 @@
   action[状態, n], step_t[状態](どの時刻の状態か)
 学習の順伝播を使う(推論と確率が一致することは diagnose_sable_conditioning.py で確認済み)。
 3 agent・CoordSum 専用の dump_conditional_probs.py を、環境と agent 数に依らないよう一般化したもの。
-使い方: .venv/bin/python analysis/dump_conditional_general.py --method sable --env rware --task large-4ag --seed 1 --run-root results_x2_rware --out x.npz
+使い方: .venv/bin/python analysis/dump_conditional_general.py --method sable --env rware --task large-4ag --seed 1 --run-root results/train/x2_rware --out x.npz
 """
 import argparse
 import os
@@ -26,7 +26,7 @@ def main() -> None:
     ap.add_argument("--env", default="coordsum", choices=sorted(ENVS))
     ap.add_argument("--task", required=True)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--run-root", default="results_fault")
+    ap.add_argument("--run-root", default="results/train/fault")
     ap.add_argument("--ckpt", default="best", choices=["best", "final"])
     ap.add_argument("--times", type=int, nargs="+", default=None, help="差し替える時刻(既定は rollout 長の 1/6, 1/2, 5/6)")
     ap.add_argument("--out", required=True)

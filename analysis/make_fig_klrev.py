@@ -1,5 +1,5 @@
 """KL の向きを論文の式(Eq.10: D_KL(learner||guider))に直した MAGPO と、元の向きの MAGPO(旧版)、論文を重ねる。
-データ: runs/results_klrev(修正版)、runs/results_old(CoordSum 元の向き 4 seed)、runs/results_deltadef(RWARE 元の向き)、experiment_data.json(論文)。
+データ: results/train/klrev(修正版)、results/train/old(CoordSum 元の向き 4 seed)、results/train/deltadef(RWARE 元の向き)、experiment_data.json(論文)。
 出力: figures/15_klrev_curves.png, 16_klrev_final.png
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_klrev.py"""
 import glob, json, os, re, sys
@@ -24,7 +24,7 @@ def curve(sd):
 
 def load(root, system):
     out = {}
-    for p in glob.glob(os.path.join(ROOT, "runs", root, "*", "json", "**", "metrics.json"), recursive=True):
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, "*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(rf"/(rware|coordsum)_{system}_(.+)_s(\d+)/json", p)
         if not m: continue
         d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))
@@ -39,8 +39,8 @@ def paper(env, task):
     ss = [curve(v) for k, v in d.items() if k.startswith("seed_")]
     n = min(len(s[1]) for s in ss); return ss[0][0][:n], np.array([s[1][:n] for s in ss])
 
-rev = load("results_klrev", "magpoklrev")
-orig = load("results_old", "magpoold"); orig.update({k: v for k, v in load("results_deltadef", "magpoold").items() if k[0] == "rware"})
+rev = load("klrev", "magpoklrev")
+orig = load("old", "magpoold"); orig.update({k: v for k, v in load("deltadef", "magpoold").items() if k[0] == "rware"})
 fin = lambda y: y[..., -10:].mean(-1)
 
 # ---- 図 15: 学習曲線 ----

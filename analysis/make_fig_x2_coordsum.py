@@ -1,5 +1,5 @@
 """CoordSum 4 タスクの 2 倍学習(MAGPO・Sable・MAPPO、3 seed)の学習曲線。論文(1 倍、10 seed)と重ねる。
-データ: runs/results_x2_coordsum/*/json/**/metrics.json、experiment_data/experiment_data.json(論文)。
+データ: results/train/x2_coordsum/*/json/**/metrics.json、experiment_data/experiment_data.json(論文)。
 横軸は更新数と実行時間(時間)の 2 枚(--num, --num+1)。実行時間は評価回ごとの elapsed_time の seed 間中央値。
 注意: ours は 1 GPU で 4 run 同時実行(MAXPAR=4)。論文の実行環境は不明。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_x2_coordsum.py [--num 68]"""
@@ -22,7 +22,7 @@ def curve(sd):
             np.array([sd[k]["elapsed_time"] for _, k in ks]))
 
 ours = {}
-for p in glob.glob(os.path.join(ROOT, "runs", "results_x2_coordsum", "coordsum_*", "json", "**", "metrics.json"), recursive=True):
+for p in glob.glob(os.path.join(ROOT, "results", "train", "x2_coordsum", "coordsum_*", "json", "**", "metrics.json"), recursive=True):
     m = re.search(r"coordsum_(\w+?)_(\d+x\d+-\d+)_s(\d+)/", p)
     d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))
     ours.setdefault((m[1].replace("magpoold", "magpo"), m[2]), {})[int(m[3])] = curve(next(v for k, v in a.items() if k.startswith("seed_")))

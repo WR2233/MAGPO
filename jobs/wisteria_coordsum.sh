@@ -27,7 +27,7 @@ MODE="${MODE:-full}"             # test(20更新) | full(論文設定)
 ENV_NAME="${ENV_NAME:-coordsum}"          # coordsum | rware | smax | connector(rware/smax/connector は TASK にタスク名を空白区切りで渡す)
 # Hydra の env グループ名。params.csv の env_name(ENV_NAME)と違うときに指定する。例: ENV_NAME=connector ENV_CONFIG=vector-connector
 ENV_CONFIG="${ENV_CONFIG:-${ENV_NAME}}"
-RESULTS_ROOT="${RESULTS_ROOT:-results}"   # 結果の保存先(実験条件ごとに分けるため)
+RESULTS_ROOT="${RESULTS_ROOT:-results/train/base}"   # 結果の保存先(実験条件ごとに分けるため)
 
 if [ "${TASK}" = "all" ]; then TASKS="3x10-30 3x30-50 5x20-80 8x15-100"; else TASKS="${TASK}"; fi
 SEEDS="$(seq "${SEED_START}" "${SEED_END}" | tr '\n' ' ')"

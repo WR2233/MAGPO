@@ -1,5 +1,5 @@
 """Sable の CoordSum を 1 倍・2 倍・4 倍で並べ、「劣位は学習が足りないだけか」を見る。
-データ: runs/results_fault(1 倍)、runs/results_x2_coordsum(2 倍)、runs/results_x4_coordsum(4 倍、Sable のみ)。参考に MAGPO 2 倍を細線で重ねる。
+データ: results/train/fault(1 倍)、results/train/x2_coordsum(2 倍)、results/train/x4_coordsum(4 倍、Sable のみ)。参考に MAGPO 2 倍を細線で重ねる。
 横軸は環境ステップ。各線は 3 seed の平均、薄い帯は seed の範囲。右端の数字は最後 10 評価の平均。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_sable_x4_coordsum.py [--num 96]"""
 import glob, json, os, sys
@@ -21,13 +21,13 @@ def curve(p):
 
 def load(root, system, task):
     out = []
-    for p in sorted(glob.glob(os.path.join(ROOT, "runs", root, f"coordsum_{system}_{task}_s*", "json", "**", "metrics.json"), recursive=True)): out.append(curve(p))
+    for p in sorted(glob.glob(os.path.join(ROOT, "results", "train", root, f"coordsum_{system}_{task}_s*", "json", "**", "metrics.json"), recursive=True)): out.append(curve(p))
     return out
 
 def agg(cs):
     n = min(len(c[1]) for c in cs); x = cs[0][0][:n]; Y = np.stack([c[1][:n] for c in cs]); return x, Y
 
-RUNS = [("1 倍", "results_fault", "sable", "#9bd39b", 1.4), ("2 倍", "results_x2_coordsum", "sable", "#2f9e44", 1.6), ("4 倍", "results_x4_coordsum", "sable", "#0b5d1e", 1.8)]
+RUNS = [("1 倍", "fault", "sable", "#9bd39b", 1.4), ("2 倍", "x2_coordsum", "sable", "#2f9e44", 1.6), ("4 倍", "x4_coordsum", "sable", "#0b5d1e", 1.8)]
 fig, axs = plt.subplots(1, 3, figsize=(17, 5.2), facecolor=SURF, layout="constrained")
 for ax, t in zip(axs, TASKS):
     ax.set_facecolor(SURF); ax.grid(color=GRID)
@@ -36,7 +36,7 @@ for ax, t in zip(axs, TASKS):
         if not cs: continue
         x, Y = agg(cs); ax.plot(x, Y.mean(0), color=col, lw=lw, label=f"Sable {lab}"); ax.fill_between(x, Y.min(0), Y.max(0), color=col, alpha=.12)
         print(t, lab, len(cs), "seeds, final(last10 mean)=", round(float(Y[:, -10:].mean()), 1), "per-seed", [round(float(v), 1) for v in Y[:, -10:].mean(1)])
-    cs = load("results_x2_coordsum", "magpoold", t) or load("results_x2_coordsum", "magpo", t)
+    cs = load("x2_coordsum", "magpoold", t) or load("x2_coordsum", "magpo", t)
     if cs: x, Y = agg(cs); ax.plot(x, Y.mean(0), color="#2a78d6", lw=1.2, ls="--", label="MAGPO 2 倍(参考)")
     ax.set_title(f"CoordSum {t}", loc="left", fontweight="bold", color=INK); ax.set_xlabel("環境ステップ", color=INK2)
     if t == TASKS[0]: ax.set_ylabel("評価 return", color=INK2); ax.legend(frameon=False, fontsize=9, loc="lower right")

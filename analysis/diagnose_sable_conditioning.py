@@ -4,7 +4,7 @@
     一致しなければ、学習と推論で行動の伝わり方が違う(実装の問題)。
 (2) 差し替え: ある1ステップの agent 0(または 1)の行動だけを δ ずらし、agent 2 の確率分布がどう動くかを見る。
     帳尻合わせをしているなら E[a2] の傾きは -1、見ていなければ 0。
-使い方: .venv/bin/python analysis/diagnose_sable_conditioning.py --method sable --task 3x30-50 --seed 1 --run-root results_fault
+使い方: .venv/bin/python analysis/diagnose_sable_conditioning.py --method sable --task 3x30-50 --seed 1 --run-root results/train/fault
 """
 import argparse
 import os
@@ -22,7 +22,7 @@ def main() -> None:
     ap.add_argument("--method", required=True, choices=["sable", "magpo_guider"])
     ap.add_argument("--task", required=True)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--run-root", default="results_fault")
+    ap.add_argument("--run-root", default="results/train/fault")
     ap.add_argument("--ckpt", default="best", choices=["best", "final"])
     a = ap.parse_args()
 

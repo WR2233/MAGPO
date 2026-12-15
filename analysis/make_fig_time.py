@@ -23,8 +23,8 @@ def read(sd):
 
 
 ours, ours_t = {}, {}
-for root in ["results", "results_old", "results_ctds", "results_ctds2"]:
-    for p in glob.glob(os.path.join(ROOT, "runs", root, "coordsum_*", "json", "**", "metrics.json"), recursive=True):
+for root in ["base", "old", "ctds", "ctds2"]:
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, "coordsum_*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(r"/coordsum_(\w+?)_(\d+x\d+-\d+)_s(\d+)/json", p)
         if m[1] not in SYS_OK: continue
         d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))

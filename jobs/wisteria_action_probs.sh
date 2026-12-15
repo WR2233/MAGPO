@@ -1,6 +1,6 @@
 #!/bin/bash
 # CoordSum の行動確率の取り出し(analysis/dump_action_probs.py を4手法ぶん回す)。
-# 使い方: pjsub -x TASK=3x10-30 -x SEED=1 [-x RUN_ROOT=results_x2_coordsum -x OUT_DIR=results/action_probs/x2] jobs/wisteria_action_probs.sh
+# 使い方: pjsub -x TASK=3x10-30 -x SEED=1 [-x RUN_ROOT=results/train/x2_coordsum -x OUT_DIR=results/action_probs/x2] jobs/wisteria_action_probs.sh
 #PJM -g gg45
 #PJM -L rscgrp=share-debug
 #PJM -L gpu=1
@@ -12,7 +12,7 @@
 set -euo pipefail
 TASK="${TASK:-3x10-30}"; SEED="${SEED:-1}"; CKPT="${CKPT:-best}"
 OUT_DIR="${OUT_DIR:-results/action_probs/x1}"
-RUN_ROOT="${RUN_ROOT:-results_fault}"   # チェックポイントのある結果ディレクトリ(2 倍学習なら results_x2_coordsum)
+RUN_ROOT="${RUN_ROOT:-results/train/fault}"   # チェックポイントのある結果ディレクトリ(2 倍学習なら results/train/x2_coordsum)
 cd "${PJM_O_WORKDIR:-$PWD}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"   # このチェックアウトの mava を使う(.venv を共有していると別の場所を読む)
 export TMPDIR="$PWD/tmp/probs_${PJM_JOBID:-local}"   # /tmp での ptxas の失敗を避ける

@@ -23,8 +23,8 @@ def final(p):
     return y[st <= END][-10:].mean()
 
 val = {}   # (size, agents, q, system) -> [seed ごとの値]
-for root in ("results_density", "results_fault"):
-    for p in glob.glob(os.path.join(ROOT, "runs", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
+for root in ("density", "fault"):
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(r"rware_(\w+?)_(tiny|small|medium|large)-(\d)ag(?:-q(\d+))?_s(\d+)/", p)
         if not m: continue
         s, size, ag, q, seed = m[1].replace("magpoold", "magpo"), m[2], int(m[3]), m[4], int(m[5])

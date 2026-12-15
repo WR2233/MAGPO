@@ -1,5 +1,5 @@
 """図 11(2 倍学習 MAGPO・MAPPO の正規化 IQM、論文と重ね)の横軸を実行時間(時間)にした版。
-自分: runs/results_x2(40M steps)。論文: experiment_data.json(20M steps)。elapsed_time は手法ごとに評価回ごとの中央値。
+自分: results/train/x2(40M steps)。論文: experiment_data.json(20M steps)。elapsed_time は手法ごとに評価回ごとの中央値。
 注意: 自分の run は 1 GPU に最大 4 run 同時(MAXPAR=4)。論文の実行環境は不明。
 出力: figures/19_x2_normalized_by_time.png"""
 import glob, json, os, re, sys
@@ -22,7 +22,7 @@ def read(sd):
 
 
 ours, ours_t = {}, {}
-for p in glob.glob(os.path.join(ROOT, "runs", "results_x2", "coordsum_*", "json", "**", "metrics.json"), recursive=True):
+for p in glob.glob(os.path.join(ROOT, "results", "train", "x2", "coordsum_*", "json", "**", "metrics.json"), recursive=True):
     m = re.search(r"/coordsum_(\w+?)_(\d+x\d+-\d+)_s(\d+)/json", p)
     d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))
     st, y, t = read(next(v for k, v in a.items() if k.startswith("seed_")))

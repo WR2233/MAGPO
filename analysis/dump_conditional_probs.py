@@ -3,7 +3,7 @@
 同じ状態・同じ記憶のまま、ある1ステップの先行 agent の行動だけを 0..A-1 に差し替えて、後続 agent の分布を記録する。
   p1_a0[状態, x, :] = p(a1 | a0=x) / p2_a0[状態, x, :] = p(a2 | a0=x, a1=実際) / p2_a1[状態, y, :] = p(a2 | a0=実際, a1=y)
 学習の順伝播を使う(推論と確率が一致することは diagnose_sable_conditioning.py で確認済み)。
-使い方: .venv/bin/python analysis/dump_conditional_probs.py --method sable --task 3x30-50 --seed 1 --run-root results_fault --out x.npz
+使い方: .venv/bin/python analysis/dump_conditional_probs.py --method sable --task 3x30-50 --seed 1 --run-root results/train/fault --out x.npz
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ def main() -> None:
     ap.add_argument("--method", required=True, choices=["sable", "magpo_guider"])
     ap.add_argument("--task", required=True)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--run-root", default="results_fault")
+    ap.add_argument("--run-root", default="results/train/fault")
     ap.add_argument("--ckpt", default="best", choices=["best", "final"])
     ap.add_argument("--times", type=int, nargs="+", default=[10, 40, 70])
     ap.add_argument("--out", required=True)

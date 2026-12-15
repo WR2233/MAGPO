@@ -1,5 +1,5 @@
 """報酬の密度(リクエスト数 ÷ 棚の数)と、MAGPO − Sable の差。自分の実験(1 倍・3 seed)を論文(10 seed)に重ねる。
-自分: runs/results_fault(1 倍)と runs/results_x2_rware(large-4ag 系は 2 倍の run の 2000 万ステップ時点)。
+自分: results/train/fault(1 倍)と results/train/x2_rware(large-4ag 系は 2 倍の run の 2000 万ステップ時点)。
 論文: experiment_data.json。縦軸 = (MAGPO − Sable) ÷ そのタスクの最良手法(MAGPO・Sable・MAPPO のうち)。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_density_own_vs_paper.py [--num 85]"""
 import glob, json, os, re, sys
@@ -27,10 +27,10 @@ def curve_final(sd, upto=None):
 paper = json.load(open(os.path.join(ROOT, "experiment_data", "experiment_data.json")))["RobotWarehouse"]
 P = {t: {s: np.mean([curve_final(sv) for k, sv in paper[t][s].items() if k.startswith("seed_")]) for s in SYS} for t in paper if t != "tiny-4ag-easy"}
 O = {}
-for root in ("results_fault", "results_x2_rware"):
-    for p in glob.glob(os.path.join(ROOT, "runs", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
+for root in ("fault", "x2_rware"):
+    for p in glob.glob(os.path.join(ROOT, "results", "train", root, "rware_*_s*", "json", "**", "metrics.json"), recursive=True):
         m = re.search(r"rware_(\w+?)_((?:tiny|small|medium|large)-\dag(?:-hard)?)_s\d/", p)
-        if not m or (root == "results_x2_rware") != (m[2] in ("large-4ag", "large-4ag-hard")): continue
+        if not m or (root == "x2_rware") != (m[2] in ("large-4ag", "large-4ag-hard")): continue
         d = json.load(open(p)); a = next(iter(next(iter(next(iter(d.values())).values())).values()))
         O.setdefault(m[2], {}).setdefault(m[1].replace("magpoold", "magpo"), []).append(curve_final(next(v for k, v in a.items() if k.startswith("seed_")), END))
 O = {t: {s: np.mean(v) for s, v in d.items()} for t, d in O.items() if len(d) == 3}
