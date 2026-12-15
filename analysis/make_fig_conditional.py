@@ -1,7 +1,7 @@
 """dump_conditional_probs.py の npz から条件付き確率の図を作る。ファイル名: cond_<task>_<label>_<method>_s<seed>.npz
   図A: 状態を1つずつ。横軸 = 差し替えた a0、縦軸 = a2 の確率。破線が帳尻の合う値(右下がり)。横一直線の帯なら見ていない
   図B: 全状態を「実際の行動からのずれ」で重ねた平均。a2 が帳尻合わせをするなら破線(傾き -1)に乗る
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_conditional.py results_conditional --task 3x30-50 [--num 57]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_conditional.py results/conditional --task 3x30-50 [--num 57]"""
 import argparse, glob, os
 import numpy as np
 import matplotlib

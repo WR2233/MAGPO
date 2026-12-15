@@ -1,6 +1,6 @@
 """dump_action_probs.py の npz(任意の env・agent 数)から、「時刻 × 行動」の平均確率を、行=agent、列=手法のヒートマップにする。
 CoordSum の by_target 図の RWARE 版(RWARE には目標値が無いので、横軸を時刻にする)。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_probs_time_general.py results_policy --env rware --task tiny-2ag [--seed 1] [--num 92]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_probs_time_general.py results/policy --env rware --task tiny-2ag [--seed 1] [--num 92]"""
 import argparse, os
 import numpy as np
 import matplotlib

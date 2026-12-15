@@ -5,7 +5,7 @@
   C: 誰にも見えていない
   D: 荷を持っている(目標 = 荷降ろし場。位置は固定で、観測には入らない)
 読み方: B で Sable(CTCE)の「接近する前進」が MAGPO student・MAPPO(局所観測)より多ければ、他 agent の観測を使って動いている手がかりになる。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_by_visibility_rware.py results_policy_trace --task large-4ag [--num 102]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_by_visibility_rware.py results/policy_trace --task large-4ag [--num 102]"""
 import argparse, os, sys
 import numpy as np
 import matplotlib

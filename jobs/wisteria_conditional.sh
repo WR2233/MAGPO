@@ -15,11 +15,11 @@ export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export TMPDIR="$PWD/tmp/cond_${PJM_JOBID:-local}"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 TASK="${TASK:-3x30-50}"; SEED="${SEED:-1}"
-mkdir -p logs results_conditional "${TMPDIR}"
+mkdir -p logs results/conditional "${TMPDIR}"
 for label in ${LABELS:-shuffle}; do
   case "${label}" in shuffle) root=results_fault ;; noshuffle) root=results_noshuffle ;; *) echo "unknown label ${label}"; exit 1 ;; esac
   for m in sable magpo_guider; do
     "$PWD/.venv/bin/python" analysis/dump_conditional_probs.py --method "$m" --task "${TASK}" --seed "${SEED}" --run-root "$root" \
-      --out "results_conditional/cond_${TASK}_${label}_${m}_s${SEED}.npz" || echo "SKIP ${label} ${m}"
+      --out "results/conditional/cond_${TASK}_${label}_${m}_s${SEED}.npz" || echo "SKIP ${label} ${m}"
   done
 done

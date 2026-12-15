@@ -4,7 +4,7 @@
   接近する前進 / 離れる前進(位置が変わらない前進も含む) / 向きを合わせる回転(目標に近づく向きになる) / 向きを外す回転 /
   向きが変わらない回転(どちらも近づく向き、またはどちらも違う) / 荷の積み降ろし / noop
 「近づく向き」= 目標の方向(行・列が違えば 2 方向)。向き 0=上(行-1)、1=右(列+1)、2=下(行+1)、3=左(列-1)。左回転は向き-1、右回転は向き+1。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_toward_target_rware.py results_policy_trace --task tiny-2ag [--num 100]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_toward_target_rware.py results/policy_trace --task tiny-2ag [--num 100]"""
 import argparse, os
 import numpy as np
 import matplotlib

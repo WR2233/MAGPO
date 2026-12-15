@@ -3,7 +3,7 @@
 目標 = 荷を持っていれば最寄りの荷降ろし場、持っていなければ最寄りの要求された棚。距離はマンハッタン距離。
 横軸 = 距離の区間、縦軸 = 行動(5 種)、色 = その区間の平均行動確率。下に各区間の標本数。
 荷降ろし場の位置: 最下行の中央 2 マス(列 W/2-1, W/2)。位置は x=行、y=列。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_by_state_rware.py results_policy_trace --task tiny-2ag [--num 98]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_action_by_state_rware.py results/policy_trace --task tiny-2ag [--num 98]"""
 import argparse, os
 import numpy as np
 import matplotlib

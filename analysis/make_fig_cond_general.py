@@ -2,7 +2,7 @@
 影響の大きさ influence[i→j] = 状態と、差し替えた行動 x(行動マスクで選べるものだけ)について、
   TV( p(a_j | a_i = x), 差し替え値で平均した分布 ) の平均。0 = 反応しない(独立)、大きいほど先行の行動に反応する。
 比較用に、後続 agent の「実際の分布の広がり」(最大確率)も示す。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_cond_general.py results_policy --env rware --task large-4ag [--seed 1] [--num 90]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_cond_general.py results/policy --env rware --task large-4ag [--seed 1] [--num 90]"""
 import argparse, os
 import numpy as np
 import matplotlib

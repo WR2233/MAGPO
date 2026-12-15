@@ -1,7 +1,7 @@
 #!/bin/bash
 # 方策の確率の取り出し(任意の環境): 行動確率(4手法)と、条件付き確率(Sable・guider)。
 # TRACE=1 を付けると、RWARE の状態(位置・向き・荷・棚・要求)、観測、行動マスク、終了フラグも保存する。
-# 使い方: pjsub -x ENV=rware -x TASK=large-4ag -x SEED=1 -x RUN_ROOT=results_x2_rware -x OUT_DIR=results_policy_x2 jobs/wisteria_policy_general.sh
+# 使い方: pjsub -x ENV=rware -x TASK=large-4ag -x SEED=1 -x RUN_ROOT=results_x2_rware -x OUT_DIR=results/policy_x2 jobs/wisteria_policy_general.sh
 #PJM -g gg45
 #PJM -L rscgrp=share-short
 #PJM -L gpu=1
@@ -12,7 +12,7 @@
 
 set -euo pipefail
 ENV="${ENV:-rware}"; TASK="${TASK:-large-4ag}"; SEED="${SEED:-1}"; CKPT="${CKPT:-best}"
-RUN_ROOT="${RUN_ROOT:-results_x2_rware}"; OUT_DIR="${OUT_DIR:-results_policy}"
+RUN_ROOT="${RUN_ROOT:-results_x2_rware}"; OUT_DIR="${OUT_DIR:-results/policy}"
 SAMPLES="${SAMPLES:-200}"; STEPS="${STEPS:-}"   # RWARE は 1 エピソードが長いので、1 状態あたりのサンプル数を減らす
 cd "${PJM_O_WORKDIR:-$PWD}"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
