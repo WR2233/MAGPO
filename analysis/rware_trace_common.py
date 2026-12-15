@@ -31,7 +31,7 @@ def assign(dsh, carry):
             res[k, i] = j; m[i, :] = 1000; m[:, j] = 1000
     return res.reshape(T, E, N)
 
-def categories(d, task, mode="nearest"):
+def categories(d, task, mode="nearest", return_target=False):
     """行動確率を 7 分類に足し合わせる。mode: nearest = 最寄りの要求棚 / assigned = agent ごとに割り当てた要求棚 / any = どれか 1 つの要求棚に近づけば接近。
     荷を持っている agent の目標は、どの mode でも最寄りの荷降ろし場。戻り値は (C, dist, carry)。dist は最寄りの目標(any も最寄り)までの距離。"""
     H, W, GOALS = geometry(task)
@@ -65,6 +65,7 @@ def categories(d, task, mode="nearest"):
     C[..., 0] = P[..., 1] * appr; C[..., 1] = P[..., 1] * ~appr
     C[..., 2] = P[..., 2] * out[0][0] + P[..., 3] * out[1][0]; C[..., 3] = P[..., 2] * out[0][1] + P[..., 3] * out[1][1]; C[..., 4] = P[..., 2] * out[0][2] + P[..., 3] * out[1][2]
     C[..., 5] = P[..., 4]; C[..., 6] = P[..., 0]
+    if return_target: return C, dist, carry, tr, tc
     return C, dist, carry
 
 
