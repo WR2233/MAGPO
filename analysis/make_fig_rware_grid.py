@@ -1,7 +1,7 @@
 """RWARE の地図の大きさ × agent 数の格子で、手法ごとの最終 return を比べる。
 データ: results/train/fault(1 倍)、results/train/x2_rware(large-4ag は 2 倍の run の 2000 万ステップ時点を 1 倍の代わりに使う)。
 指標: 学習中の評価 return の最後 10 点(1 倍の終点まで)の平均を seed ごとに出し、seed 平均と標準偏差。
-上段: 絶対値。下段: 各マスで最良手法を 1 とした比(マスごとに桁が違うため)。
+図 78: 手法ごとの絶対値のみ(最良手法に対する比は載せない)。図 79: 手法間の差(上段: 差、下段: 差 ÷ 最良手法)。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_grid.py [--num 78]"""
 import glob, json, os, re, sys
 import numpy as np
@@ -36,13 +36,13 @@ for root in ("fault", "x2_rware"):
         val.setdefault((size, ag, s), []).append(final(p)); src[(size, ag)] = "2x" if root == "x2_rware" else "1x"
 
 CM = LinearSegmentedColormap.from_list("b", ["#ffffff", "#9dc8f7", "#338ced", "#0e3d7e"])
-fig, axs = plt.subplots(2, 3, figsize=(15, 8.6), facecolor=SURF, layout="constrained")
+fig, axs = plt.subplots(1, 3, figsize=(15, 4.6), facecolor=SURF, layout="constrained", squeeze=False)
 best = {}
 for i, (size, _) in enumerate(SIZES):
     for j, ag in enumerate(AGENTS):
         ms = [np.mean(val[(size, ag, s)]) for s in SYS if (size, ag, s) in val]
         if ms: best[(i, j)] = max(ms)
-for r in range(2):
+for r in range(1):
     for c, s in enumerate(SYS):
         ax = axs[r, c]; G = np.full((len(SIZES), len(AGENTS)), np.nan)
         for i, (size, _) in enumerate(SIZES):
@@ -56,16 +56,16 @@ for r in range(2):
                 if np.isnan(G[i, j]):
                     ax.add_patch(plt.Rectangle((j - .5, i - .5), 1, 1, fill=False, hatch="///", ec="#d0d0d0", lw=0)); continue
                 v = np.array(val[(size, ag, s)]); txt = f"{v.mean():.1f}\n±{v.std(ddof=1):.1f}" if r == 0 else f"{G[i, j]:.2f}"
-                ax.text(j, i, txt + ("*" if src[(size, ag)] == "2x" else ""), ha="center", va="center", fontsize=9,
+                ax.text(j, i, txt, ha="center", va="center", fontsize=9,
                         color="white" if G[i, j] / vmax > 0.55 else INK)
         ax.set_xticks(range(len(AGENTS))); ax.set_xticklabels([f"{a}" for a in AGENTS]); ax.set_yticks(range(len(SIZES)))
         ax.set_yticklabels([f"{n}\n({d})" for n, d in SIZES], fontsize=8)
         ax.tick_params(colors=INK2, length=0)
-        if r == 1: ax.set_xlabel("agent 数", fontsize=9, color=INK2)
+        ax.set_xlabel("agent 数", fontsize=9, color=INK2)
         if c == 0: ax.set_ylabel("地図の大きさ(棚の 行×列)", fontsize=9, color=INK2)
         ax.set_title(f"{LABEL[s]}" + ("  最終 return" if r == 0 else "  最良手法に対する比"), loc="left", fontsize=10, fontweight="bold", color=INK)
         for sp in ax.spines.values(): sp.set_color("#d0d0d0")
-fig.suptitle("RWARE: 地図の大きさ × agent 数(1 倍学習の最後 10 評価の平均。斜線 = 未実施。* = 2 倍の run の 2000 万ステップ時点)", fontsize=11, color=INK)
+fig.suptitle("RWARE: 地図の大きさ × agent 数(1 倍学習の最後 10 評価の平均。斜線 = 未実施)", fontsize=11, color=INK)
 out = os.path.join(ROOT, "figures", "06_rware_scaling"); os.makedirs(out, exist_ok=True)
 f = os.path.join(out, f"{NUM}_rware_grid_size_x_agents.png"); fig.savefig(f, dpi=140); print(f)
 for (size, ag, s), v in sorted(val.items()): print(size, ag, s, len(v), [round(x, 1) for x in v])
