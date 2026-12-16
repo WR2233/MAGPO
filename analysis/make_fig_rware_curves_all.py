@@ -11,6 +11,14 @@ plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser(); ap.add_argument("--num", type=int, default=120); ap.add_argument("--outdir", default="figures/06_rware_scaling"); a = ap.parse_args()
 COL = {"magpoold": "#2a78d6", "sable": "#008300", "mappo": "#e67e22"}; LAB = {"magpoold": "MAGPO", "sable": "Sable", "mappo": "MAPPO"}
 
+def info(task):
+    """シナリオの yaml から agent 数 N とリクエスト数 q を読む。"""
+    t = open(f"mava/configs/env/scenario/{task}.yaml").read()
+    return int(re.search(r"num_agents:\s*(\d+)", t)[1]), int(re.search(r"request_queue_size:\s*(\d+)", t)[1])
+
+def tl(task, extra=""):
+    n, q = info(task); return f"{task}{extra}  (agent {n}, q={q})"
+
 def load(root, task, m):
     ys = []
     for sd in (1, 2, 3):
@@ -31,7 +39,7 @@ def panel(ax, root, task, methods=("magpoold", "sable", "mappo"), ls="-", title=
 
 def grid(tasks, root, name, cols, extra=None):
     rows = -(-len(tasks) // cols); fig, axs = plt.subplots(rows, cols, figsize=(4.6 * cols, 3.5 * rows), layout="constrained", squeeze=False)
-    for i, t in enumerate(tasks): panel(axs[i // cols, i % cols], root, t, title=t)
+    for i, t in enumerate(tasks): panel(axs[i // cols, i % cols], root, t, title=tl(t))
     for j in range(len(tasks), rows * cols): axs[j // cols, j % cols].axis("off")
     os.makedirs(a.outdir, exist_ok=True); out = os.path.join(a.outdir, name); fig.savefig(out, dpi=120); print(out)
 
@@ -39,7 +47,7 @@ grid(["tiny-2ag", "tiny-4ag", "small-4ag", "medium-4ag", "medium-6ag", "large-8a
 grid(["tiny-4ag-q1", "small-4ag-q2", "medium-2ag-q4", "medium-8ag-q4", "large-4ag-q1", "large-4ag-q4", "large-4ag-q6", "large-4ag-q16"], "density", f"{a.num + 1}_rware_curves_density_experiments.png", 4)
 fig, axs = plt.subplots(1, 2, figsize=(9.2, 3.5), layout="constrained")
 for ax, t in zip(axs, ["large-4ag", "large-4ag-hard"]):
-    panel(ax, "x2_rware", t, title=f"{t}(2 倍)")
+    panel(ax, "x2_rware", t, title=tl(t, "(2 倍)"))
     if t == "large-4ag-hard":
         ys = load("x4_rware", t, "sable"); n = min(len(y) for _, y in ys); x = ys[0][0][:n] / 1e6; Y = np.stack([y[:n] for _, y in ys]); ax.plot(x, Y.mean(0), color=COL["sable"], ls="--", lw=1.3, label=f"Sable 4 倍 {Y.mean(0)[-10:].mean():.1f}"); ax.legend(frameon=False, fontsize=8, loc="upper left")
 os.makedirs(a.outdir, exist_ok=True); out = os.path.join(a.outdir, f"{a.num + 2}_rware_curves_x2_x4.png"); fig.savefig(out, dpi=120); print(out)
