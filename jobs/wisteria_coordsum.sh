@@ -103,10 +103,17 @@ run_one() {
     local final_step
     final_step="$("${PY}" jobs/final_step.py "${script}" "${envargs[@]}" "${overrides[@]}" system.total_timesteps=null 2>/dev/null | tail -n 1)"
     case "${final_step}" in ''|*[!0-9]*) echo "ERROR: 最終ステップを計算できない: '${final_step}'" >&2; return 1 ;; esac
+    # UPDATES_SCALE=k(k>1)のときは、1 倍・2 倍・…の時点の最終点も残す(keep_period を「1 倍の最終ステップ」にして、その倍数をすべて残す)。
+    # あわせて、各倍率の時点までの最良点も、checkpoints_{k}x に残す(k=1..UPDATES_SCALE-1。最良点は区間ごとに 1 つだけ残る)。
+    local keep_period="${final_step}" scale="${UPDATES_SCALE:-1}"
+    if [ "${scale}" -gt 1 ]; then
+      keep_period=$(( final_step / scale ))
+      overrides+=("+logger.checkpointing.partial_bests=$(( scale - 1 ))")
+    fi
     overrides+=("logger.checkpointing.save_model=True" \
       "logger.checkpointing.save_args.rel_dir=${RESULTS_ROOT}/${ENV_NAME}_${SYSTEM}_${task}_s${seed}/checkpoints" \
       "logger.checkpointing.save_args.checkpoint_uid=ckpt" \
-      "logger.checkpointing.save_args.keep_period=${final_step}")
+      "logger.checkpointing.save_args.keep_period=${keep_period}")
   fi
   # run ごとの専用 TMPDIR(同時JITコンパイル時の /tmp 競合による ptxas エラー対策)
   local tmpd="$PWD/tmp/${PJM_JOBID:-local}_${SYSTEM}_${task}_s${seed}"

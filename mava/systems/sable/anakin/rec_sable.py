@@ -21,6 +21,7 @@ import chex
 import flax
 import hydra
 import jax
+import numpy as np
 import jax.numpy as jnp
 import optax
 from colorama import Fore, Style
@@ -41,7 +42,7 @@ from mava.systems.sable.types import (
 from mava.systems.sable.types import RecLearnerState as LearnerState
 from mava.types import Action, ExperimentOutput, LearnerFn, MarlEnv, Metrics
 from mava.utils import make_env as environments
-from mava.utils.checkpointing import Checkpointer
+from mava.utils.checkpointing import Checkpointer, PartialBestCheckpointers
 from mava.utils.config import check_total_timesteps
 from mava.utils.jax_utils import concat_time_and_agents, unreplicate_batch_dim, unreplicate_n_dims
 from mava.utils.logger import LogEvent, MavaLogger
@@ -115,6 +116,11 @@ def get_learner_fn(
             )
             learner_state = LearnerState(params, opt_states, key, env_state, timestep, hstates)
             metrics = timestep.extras["episode_metrics"] | timestep.extras["env_metrics"]
+            # 衝突で終わったか(RWARE の衝突回数の記録用)。Jumanji の RWARE は衝突も時間切れも discount=0 で終わるので、
+            # discount では区別できない。エピソード長が time_limit 未満なら衝突とみなす(ちょうど最終ステップでの衝突は時間切れ扱いになる)
+            metrics = metrics | {
+                "collided": metrics["is_terminal_step"] & (metrics["episode_length"] < env.time_limit)
+            }
             return learner_state, (transition, metrics)
 
         # Copy old hidden states: to be used in the training loop
@@ -547,6 +553,19 @@ def run_experiment(_config: DictConfig) -> float:
             model_name=config.logger.system_name,
             **config.logger.checkpointing.save_args,  # Checkpoint args
         )
+        # 長く学習するとき、途中の倍率(1 倍など)の時点までの最良点も残す(任意。+logger.checkpointing.partial_bests=N)
+        n_partial = OmegaConf.select(config, "logger.checkpointing.partial_bests", default=0)
+        partial_checkpointers = (
+            PartialBestCheckpointers(
+                config,
+                config.logger.system_name,
+                OmegaConf.to_container(config.logger.checkpointing.save_args, resolve=True),
+                int(n_partial),
+                int(config.arch.num_evaluation),
+            )
+            if n_partial
+            else None
+        )
 
     # Create an initial hidden state used for resetting memory for evaluation
     eval_batch_size = get_num_eval_envs(config, absolute_metric=False)
@@ -566,11 +585,15 @@ def run_experiment(_config: DictConfig) -> float:
         # Log the results of the training.
         elapsed_time = time.time() - start_time
         t = int(steps_per_rollout * (eval_step + 1))
+        # 学習中に終わったエピソード数と、そのうち衝突で終わった数(get_final_step_metrics の前に数える)
+        _term = np.asarray(learner_output.episode_metrics["is_terminal_step"])
+        _n_ep = int(_term.sum())
+        _n_coll = int((_term & np.asarray(learner_output.episode_metrics["collided"])).sum())
         episode_metrics, ep_completed = get_final_step_metrics(learner_output.episode_metrics)
         episode_metrics["steps_per_second"] = steps_per_rollout / elapsed_time
 
         # Separately log timesteps, actoring metrics and training metrics.
-        logger.log({"timestep": t}, t, eval_step, LogEvent.MISC)
+        logger.log({"timestep": t, "num_episodes": _n_ep, "num_collisions": _n_coll}, t, eval_step, LogEvent.MISC)
         if ep_completed:  # only log episode metrics if an episode was completed in the rollout.
             logger.log(episode_metrics, t, eval_step, LogEvent.ACT)
         logger.log(learner_output.train_metrics, t, eval_step, LogEvent.TRAIN)
@@ -592,6 +615,13 @@ def run_experiment(_config: DictConfig) -> float:
                 unreplicated_learner_state=unreplicate_n_dims(learner_output.learner_state),
                 episode_return=episode_return,
             )
+            if partial_checkpointers is not None:
+                partial_checkpointers.save(
+                    eval_step,
+                    steps_per_rollout * (eval_step + 1),
+                    unreplicate_n_dims(learner_output.learner_state),
+                    episode_return,
+                )
 
         if config.arch.absolute_metric and max_episode_return <= episode_return:
             best_params = copy.deepcopy(trained_params)

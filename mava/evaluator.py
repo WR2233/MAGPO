@@ -141,6 +141,11 @@ def get_eval_fn(
             _, timesteps = jax.lax.scan(_env_step, step_state, jnp.arange(env.time_limit + 1))
 
             metrics = timesteps.extras["episode_metrics"] | timesteps.extras["env_metrics"]
+            # 衝突で終わったエピソードか(RWARE の衝突回数の記録用。評価の平均値 × 評価エピソード数 = 衝突したエピソードの数)。
+            # Jumanji の RWARE は衝突も時間切れも discount=0 で終わるので、エピソード長が time_limit 未満なら衝突とみなす
+            metrics = metrics | {
+                "collided": (metrics["episode_length"] < env.time_limit).astype(jnp.float32)
+            }
 
             # find the first instance of done to get the metrics at that timestep, we don't
             # care about subsequent steps because we only the results from the first episode

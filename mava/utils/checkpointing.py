@@ -212,3 +212,32 @@ class Checkpointer:
 
         """
         return DictConfig(self._metadata())
+
+
+class PartialBestCheckpointers:
+    """長く学習するとき(例: 2 倍・4 倍)に、途中の倍率の時点での最良点も残すための保存先。
+
+    学習全体の評価回数を (n_stages + 1) 等分した単位 unit をとり、k = 1..n_stages について
+    「評価の通し番号が k*unit 未満の間(= k 倍の時点まで)での最良点」を、rel_dir の末尾 `checkpoints` を `checkpoints_{k}x` にした場所へ保存する
+    (max_to_keep=1 で、その区間の最良だけが残る)。k 倍の時点の最終点は、本体の保存先の keep_period(= 1 倍の最終ステップ)で残す。
+    有効にするには `+logger.checkpointing.partial_bests=<n_stages>`(2 倍なら 1、4 倍なら 3)を渡す(jobs/wisteria_coordsum.sh が UPDATES_SCALE から自動で渡す)。
+    """
+
+    def __init__(self, config: Any, model_name: str, save_args: Dict, n_stages: int, num_evaluation: int):
+        self.unit = num_evaluation // (n_stages + 1)
+        self.checkpointers = []
+        for k in range(1, n_stages + 1):
+            args = dict(save_args)
+            args.pop("keep_period", None)
+            head, _, tail = args["rel_dir"].rpartition("checkpoints")
+            args["rel_dir"] = f"{head}checkpoints_{k}x{tail}"
+            self.checkpointers.append((k, Checkpointer(metadata=config, model_name=model_name, **args)))
+
+    def save(self, eval_step: int, timestep: int, unreplicated_learner_state: Any, episode_return: Any) -> None:
+        for k, checkpointer in self.checkpointers:
+            if eval_step < k * self.unit:
+                checkpointer.save(
+                    timestep=timestep,
+                    unreplicated_learner_state=unreplicated_learner_state,
+                    episode_return=episode_return,
+                )
