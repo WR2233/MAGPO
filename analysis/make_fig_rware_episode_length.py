@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
-ap = argparse.ArgumentParser(); ap.add_argument("--num", type=int, default=126); ap.add_argument("--outdir", default="figures/06_rware_scaling"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--num", type=int, default=126); ap.add_argument("--kind", default="eval", choices=["eval", "train"]); ap.add_argument("--outdir", default="figures/06_rware_scaling"); a = ap.parse_args()
 COL = {"magpoold": "#2a78d6", "sable": "#008300", "mappo": "#e67e22"}; LAB = {"magpoold": "MAGPO", "sable": "Sable", "mappo": "MAPPO"}
 LOGS = json.load(open("results/evlen_rware.json"))
 def info(task):
@@ -26,10 +26,10 @@ def load(root, task, m):
         rs = ret_series(root, task, m, sd)
         if rs is None: continue
         x, r = rs
-        for f, (L, R) in LOGS.items():
+        for f, (L, R, AL) in LOGS.items():
             if not f.startswith(f"rware_{m}_{task}_s{sd}_"): continue
             n = min(len(R), len(r), 20)
-            if len(L) >= len(r) and np.allclose(np.array(R[:n]), r[:n], atol=2e-3): out.append((x, np.array(L[:len(r)]))); break
+            if len(L) >= len(r) and np.allclose(np.array(R[:n]), r[:n], atol=2e-3): out.append((x, np.array((L if a.kind == 'eval' else AL)[:len(r)]))); break
     return out
 def panel(ax, root, task, title):
     for m in COL:
@@ -44,7 +44,7 @@ def grid(tasks, root, name, cols):
     for i, t in enumerate(tasks):
         n, q = info(t); panel(axs[i // cols, i % cols], root, t, f"{t}  (agent {n}, q={q})")
     for j in range(len(tasks), rows * cols): axs[j // cols, j % cols].axis("off")
-    fig.suptitle("評価エピソードの長さの平均(500 = 衝突なしで最後まで。短いほど衝突で終わっている。凡例は最後の 10 評価の平均)", fontsize=10)
+    fig.suptitle("評価エピソードの長さの平均(500 = 衝突なしで最後まで。短いほど衝突で終わっている。凡例は最後の 10 評価の平均)" if a.kind == "eval" else "学習中のエピソードの長さの平均(MAGPO は guider が動かしたデータ。500 = 衝突なし、短いほど衝突。凡例は最後の 10 評価の平均)", fontsize=10)
     os.makedirs(a.outdir, exist_ok=True); out = os.path.join(a.outdir, name); fig.savefig(out, dpi=120); print(out)
-grid(["tiny-2ag", "tiny-4ag", "small-4ag", "medium-4ag", "medium-6ag", "large-8ag"], "fault", f"{a.num}_rware_episode_length_1x_original.png", 3)
-grid(["tiny-4ag-q1", "small-4ag-q2", "medium-2ag-q4", "medium-8ag-q4", "large-4ag-q1", "large-4ag-q4", "large-4ag-q6", "large-4ag-q16"], "density", f"{a.num + 1}_rware_episode_length_density.png", 4)
+grid(["tiny-2ag", "tiny-4ag", "small-4ag", "medium-4ag", "medium-6ag", "large-8ag"], "fault", f"{a.num}_rware_episode_length_{a.kind}_1x_original.png", 3)
+grid(["tiny-4ag-q1", "small-4ag-q2", "medium-2ag-q4", "medium-8ag-q4", "large-4ag-q1", "large-4ag-q4", "large-4ag-q6", "large-4ag-q16"], "density", f"{a.num + 1}_rware_episode_length_{a.kind}_density.png", 4)
