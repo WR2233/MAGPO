@@ -17,7 +17,7 @@ for i, (m, lab, col) in enumerate(M):
         first = np.where(done.any(0), done.argmax(0), T); c = int((first < T - 1).sum()); st = int(np.minimum(first + 1, T).sum())
         ep.append(c / N * 100); hz.append(c / st * 1000); C += c; S += st; E += N
     for ax, v, tot in ((axs[0], ep, C / E * 100), (axs[1], hz, C / S * 1000)):
-        ax.bar(i, tot, color=col, width=.65); ax.text(i, tot, f"{tot:.1f}" if ax is axs[0] else f"{tot:.2f}", ha="center", va="bottom", fontsize=9)
+        ax.bar(i, tot, color=col, width=.65); ax.text(i, tot * 0.04, f"{tot:.1f}" if ax is axs[0] else f"{tot:.2f}", ha="center", va="bottom", fontsize=10, color="white", fontweight="bold")
         ax.scatter([i] * len(v), v, color="k", s=14, zorder=3)
 for ax, t, yl in ((axs[0], "エピソードの衝突率(%)", "500 ステップより前に衝突で終わった割合"), (axs[1], "1 ステップあたりの衝突確率(‰)", "衝突数 ÷ 衝突前に動いた延べステップ数")):
     ax.set_xticks(range(len(M))); ax.set_xticklabels([l for _, l, _ in M], fontsize=9); ax.set_title(t, loc="left", fontsize=10, fontweight="bold"); ax.set_ylabel(yl, fontsize=8); ax.grid(axis="y", alpha=.25); ax.set_ylim(0, ax.get_ylim()[1] * 1.08)
