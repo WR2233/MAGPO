@@ -12,14 +12,14 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rware_trace_common import CATS, CM, METHODS, categories, visibility
+from rware_trace_common import CATS, CM, METHODS, categories, sensor_range, visibility
 plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser(); ap.add_argument("dir"); ap.add_argument("--task", required=True); ap.add_argument("--seed", default="1"); ap.add_argument("--ckpt", default="best")
 ap.add_argument("--num", type=int, default=102); ap.add_argument("--outdir", default="figures/05_policy_general"); a = ap.parse_args()
 SCEN = [("A: 自分に見える\n(単体 agent も参照可)", "#b36b00"), ("B: 他 agent にだけ見える\n(CTCE だけが参照可)", "#1f6fd1"), ("C: 誰にも見えない", "#555"), ("D: 荷を持っている\n(目標 = 荷降ろし場)", "#2f9e5a")]
 G = np.full((4, 7, 4), np.nan); N = np.zeros((4, 4), int); ret = []
 for m, (key, lab) in enumerate(METHODS):
-    d = np.load(os.path.join(a.dir, f"probs_rware_{a.task}_{key}_s{a.seed}_{a.ckpt}.npz")); C, dist, carry = categories(d, a.task); sees, others = visibility(d)
+    d = np.load(os.path.join(a.dir, f"probs_rware_{a.task}_{key}_s{a.seed}_{a.ckpt}.npz")); C, dist, carry = categories(d, a.task); sees, others = visibility(d, sensor_range(a.task))
     done = d["tr_done"]; T, E = done.shape; first = np.where(done.any(0), done.argmax(0), T); valid = (np.arange(T)[:, None] <= first[None, :])[:, :, None]
     masks = [(carry == 0) & sees & valid, (carry == 0) & ~sees & others & valid, (carry == 0) & ~sees & ~others & valid, (carry == 1) & valid]
     for s, mk in enumerate(masks):

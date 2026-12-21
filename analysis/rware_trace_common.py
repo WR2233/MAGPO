@@ -1,4 +1,5 @@
 """RWARE の状態つきダンプ(--trace)を読む共通部品: 分類(目標に近づく動きか)と、観測の範囲(自分 / 他 agent)の判定。"""
+import re
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 ROWS = {"tiny": 1, "small": 2, "medium": 2, "large": 3}; COLS = {"tiny": 3, "small": 3, "medium": 5, "large": 5}
@@ -69,10 +70,15 @@ def categories(d, task, mode="nearest", return_target=False):
     return C, dist, carry
 
 
-def visibility(d):
-    """各 (時刻, 環境, agent) について、要求された棚が 自分の 3×3 の観測に入るか / 他の agent の 3×3 の観測に入るか を返す。"""
+def sensor_range(task):
+    """タスク名の末尾 -s2 / -s3 から観測範囲(半径)を返す。無ければ 1(3×3)。"""
+    m = re.search(r"-s(\d)$", task); return int(m.group(1)) if m else 1
+
+
+def visibility(d, rng=1):
+    """各 (時刻, 環境, agent) について、要求された棚が 自分の 観測範囲(半径 rng。3×3 なら 1)に入るか / 他の agent の観測範囲に入るか を返す。"""
     ar, ac = d["tr_agent_x"].astype(int), d["tr_agent_y"].astype(int); sx, sy, sr = d["tr_shelf_x"].astype(int), d["tr_shelf_y"].astype(int), d["tr_shelf_req"].astype(bool)
     cheb = np.maximum(np.abs(ar[..., None] - sx[:, :, None, :]), np.abs(ac[..., None] - sy[:, :, None, :]))     # (T,E,N,S)
-    sees = ((cheb <= 1) & sr[:, :, None, :]).any(-1)                                                          # (T,E,N) その agent が要求棚を見ているか
+    sees = ((cheb <= rng) & sr[:, :, None, :]).any(-1)                                                          # (T,E,N) その agent が要求棚を見ているか
     N = sees.shape[-1]; others = np.stack([np.delete(sees, i, axis=-1).any(-1) for i in range(N)], -1) if N > 1 else np.zeros_like(sees)
     return sees, others

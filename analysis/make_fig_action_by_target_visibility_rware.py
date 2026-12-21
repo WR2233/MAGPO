@@ -12,7 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rware_trace_common import METHODS, categories
+from rware_trace_common import METHODS, categories, sensor_range
 plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser(); ap.add_argument("dir"); ap.add_argument("--task", required=True); ap.add_argument("--seeds", default="1"); ap.add_argument("--ckpt", default="best")
 ap.add_argument("--mode", default="assigned", choices=["nearest", "assigned", "any"]); ap.add_argument("--num", type=int, default=107); ap.add_argument("--outdir", default="figures/05_policy_general"); a = ap.parse_args()
@@ -34,9 +34,10 @@ for m, _ in METHODS:
         d = np.load(f); C, dist, carry, tr, tc = categories(d, a.task, a.mode, return_target=True)
         ar, ac = d["tr_agent_x"].astype(int), d["tr_agent_y"].astype(int); dr, dc = tr - ar, tc - ac
         done = d["tr_done"]; T, E = done.shape; first = np.where(done.any(0), done.argmax(0), T); valid = (np.arange(T)[:, None] <= first[None, :])[:, :, None]
-        own = np.maximum(np.abs(dr), np.abs(dc)) <= 1
+        rng = sensor_range(a.task)
+        own = np.maximum(np.abs(dr), np.abs(dc)) <= rng
         cheb = np.maximum(np.abs(tr[..., :, None] - ar[..., None, :]), np.abs(tc[..., :, None] - ac[..., None, :]))        # (T,E,i,j) 目標 i から見た agent j との距離
-        N = ar.shape[-1]; eye = np.eye(N, dtype=bool); oth = ((cheb <= 1) & ~eye).any(-1)
+        N = ar.shape[-1]; eye = np.eye(N, dtype=bool); oth = ((cheb <= rng) & ~eye).any(-1)
         kl = klass(dr, dc); base = [(carry == 0) & own, (carry == 0) & ~own & oth, (carry == 0) & ~own & ~oth, carry == 1]
         for s, bm in enumerate(base):
             for k in range(7):
