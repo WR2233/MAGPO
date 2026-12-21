@@ -38,8 +38,10 @@ ALIAS = {t: "medium-4ag" for t in (
     "tiny-4ag-q1", "small-4ag-q2", "medium-2ag-q4", "medium-8ag-q4",
     "tiny-4ag-q4", "small-4ag-q4", "xlarge-4ag-q4",   # 面積だけを変える対照(要求 4・agent 4 固定)
     "medium-8ag-q4-s2",                               # 観測範囲だけを 2(5×5)にした対照(medium-8ag-q4 と同じ行)
+    "medium-8ag-q4-s3",                               # 同・3(7×7)
 )}
 ALIAS["tiny-4ag-s2"] = "tiny-4ag"   # 観測範囲だけを 2 にした対照は、元の tiny-4ag の行を使う
+ALIAS["tiny-4ag-s3"] = "tiny-4ag"   # 観測範囲 3(7×7)の対照
 TASK_TO_CSV = {"3x10-30": "3x10", "3x30-50": "3x30", "5x20-80": "5x20", "8x15-100": "8x15"}
 CSV_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "experiment_data", "params.csv")
 
