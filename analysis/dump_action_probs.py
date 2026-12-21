@@ -34,12 +34,13 @@ def main() -> None:
     ap.add_argument("--samples", type=int, default=2000)
     ap.add_argument("--steps", type=int, default=None, help="記録するステップ数(既定は環境の時間制限)")
     ap.add_argument("--eval-seed", type=int, default=0)
+    ap.add_argument("--episodes", type=int, default=320, help="並列に回す環境の数(既定 320)")
     ap.add_argument("--trace", action="store_true", help="RWARE の状態・観測・終了フラグも保存する")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
 
     m = METHODS[a.method]
-    config = make_config(m, a.env, a.task, 320)
+    config = make_config(m, a.env, a.task, a.episodes)
     ckpt_dir = os.path.abspath(os.path.join(a.run_root, f"{a.env}_{m.train_system}_{a.task}_s{a.seed}", "checkpoints"))
     if not os.path.isdir(os.path.join(ckpt_dir, m.model_name, "ckpt")):
         raise SystemExit(f"チェックポイントが無い: {ckpt_dir}")

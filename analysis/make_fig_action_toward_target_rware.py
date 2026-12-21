@@ -16,7 +16,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("dir"); ap.add_argument("--task"
 ap.add_argument("--num", type=int, default=100); ap.add_argument("--outdir", default="figures/05_policy_general"); a = ap.parse_args()
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rware_trace_common import BINS, BL, CATS, CM, METHODS, categories, geometry
+from rware_trace_common import BINS, BL, CATS, CM, METHODS, categories, geometry, sensor_range
 fig, axs = plt.subplots(2, 4, figsize=(18, 7.8), layout="constrained", squeeze=False)
 for c, (m, lab) in enumerate(METHODS):
     d = np.load(os.path.join(a.dir, f"probs_rware_{a.task}_{m}_s{a.seed}_{a.ckpt}.npz")); C, dist, carry = categories(d, a.task)
@@ -32,10 +32,10 @@ for c, (m, lab) in enumerate(METHODS):
             for k in range(7):
                 if not np.isnan(G[k, b]) and G[k, b] >= 0.1: ax.text(b, k, f"{G[k, b]:.2f}", ha="center", va="center", fontsize=7, color="white" if G[k, b] > .5 else "#222")
         if cv == 0:   # 単体 agent が 3×3 の観測で見える範囲(距離 1 は必ず、距離 2 は斜めのときだけ)
-            ax.axvspan(-0.5, 1.5, color="#f5a623", alpha=.18, lw=0); ax.axvspan(1.5, 2.5, color="#f5a623", alpha=.08, lw=0)
+            rg = sensor_range(a.task); ax.axvspan(-0.5, 0.5 + rg, color="#f5a623", alpha=.18, lw=0); ax.axvspan(0.5 + rg, 1.5 + rg, color="#f5a623", alpha=.08, lw=0)
         ax.set_xticks(range(len(BINS))); ax.set_xticklabels([f"{l}\n(n={n})" for l, n in zip(BL, cnt)], fontsize=7); ax.set_yticks(range(7)); ax.set_yticklabels(CATS if c == 0 else [], fontsize=8)
         if r == 0: ax.set_title(f"{lab}(途中終了 {early}/{E})", loc="left", fontsize=10, fontweight="bold")
         if c == 0: ax.set_ylabel("荷を持っていない" if cv == 0 else "荷を持っている")
-        ax.set_xlabel("要求棚までの距離(橙の帯 = 単体 agent の 3×3 に見える範囲)" if cv == 0 else "荷降ろし場までの距離(荷降ろし場は観測に入らない・位置は固定)", fontsize=8)
+        ax.set_xlabel(f"要求棚までの距離(橙の帯 = 単体 agent の {2*rg+1}×{2*rg+1} に見える範囲)" if cv == 0 else "荷降ろし場までの距離(荷降ろし場は観測に入らない・位置は固定)", fontsize=8)
 fig.suptitle(f"RWARE {a.task}: 目標に近づく動きか(seed {a.seed}、{a.ckpt}、終了までの全環境・全時刻・全 agent。荷なし = 要求棚、荷あり = 荷降ろし場が目標)", fontsize=11)
 os.makedirs(a.outdir, exist_ok=True); out = os.path.join(a.outdir, f"{a.num}_rware_{a.task.replace('-', '_')}_toward_target.png"); fig.savefig(out, dpi=130); print(out)
