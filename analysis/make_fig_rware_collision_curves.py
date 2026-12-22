@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser(); ap.add_argument("--num", type=int, default=179); ap.add_argument("--outdir", default="figures/06_rware_scaling"); a = ap.parse_args()
 D = json.load(open("results/rware_logs_new.json"))
-ROWS = [("medium-8ag-q4", "medium-8ag-q4  観測 3×3(2 倍学習)", 244), ("medium-8ag-q4-s2", "medium-8ag-q4  観測 5×5", 122), ("medium-8ag-q4-s3", "medium-8ag-q4  観測 7×7", 122),
+ROWS = [("medium-8ag-q4", "medium-8ag-q4  観測 3×3(2 倍学習の前半)", 244), ("medium-8ag-q4-s2", "medium-8ag-q4  観測 5×5", 122), ("medium-8ag-q4-s3", "medium-8ag-q4  観測 7×7", 122),
         ("tiny-4ag-s2", "tiny-4ag  観測 5×5", 122), ("tiny-4ag-s3", "tiny-4ag  観測 7×7", 122)]
 M = [("magpoold", "MAGPO", "#d2742c"), ("sable", "Sable", "#4f86b8"), ("mappo", "MAPPO", "#7a7a7a")]
 COLS = [("EVAL", "ret", "評価 return\n(実線=評価、破線=guider)"), ("ACT", "ret", "学習中の return\n(全手法の学習中データ)"), ("EVAL", "col", "衝突率\n(実線=評価、破線=guider)"), ("ACT", "col", "学習中の衝突率\n(全手法の学習中データ)")]
@@ -19,16 +19,18 @@ def runs(task, system, n, grp, key):
 fig, axs = plt.subplots(len(COLS), len(ROWS), figsize=(4.6 * len(ROWS), 3.5 * len(COLS)), squeeze=False, sharex="col")
 for r, (task, ttl, n) in enumerate(ROWS):
     x = np.arange(1, n + 1) * (2.0 if n == 244 else 1.0) / n
+    n1 = int((x <= 1.0 + 1e-9).sum()); x = x[:n1]   # 全列の横軸を 0〜1(= 20M ステップ)にそろえる(2 倍学習の 3×3 は前半だけ)
     for c, (grp, key, lab) in enumerate(COLS):
         ax = axs[c, r]
         for sy, ml, col in M:
-            y = runs(task, sy, n, grp, key)
+            y = runs(task, sy, n, grp, key)[:, :n1] if len(runs(task, sy, n, grp, key)) else runs(task, sy, n, grp, key)
             if not len(y): continue
             lab_ = {"magpoold": "MAGPO student(評価)" if grp == "EVAL" else "MAGPO guider(学習中のデータ)"}.get(sy, ml)
             mu = y.mean(0); ax.plot(x[7:], sm(mu), c=col, lw=1.8, label=lab_); ax.fill_between(x[7:], sm(y.min(0)), sm(y.max(0)), color=col, alpha=.13)
             if sy == "magpoold" and grp == "EVAL":   # 評価の行には、guider(学習中のロールアウト)も破線で重ねる
-                yg = runs(task, sy, n, "ACT", key)
+                yg = runs(task, sy, n, "ACT", key)[:, :n1]
                 if len(yg): ax.plot(x[7:], sm(yg.mean(0)), c="#7a3b0c", lw=1.6, ls="--", label="MAGPO guider(学習中のデータ)"); ax.fill_between(x[7:], sm(yg.min(0)), sm(yg.max(0)), color="#7a3b0c", alpha=.07)
+        ax.set_xlim(0, 1.0)
         if key == "col": ax.set_ylim(0, 1.0)
         ax.grid(alpha=.3)
         if c == 0: ax.set_title(ttl, fontsize=10.5, fontweight="bold")
