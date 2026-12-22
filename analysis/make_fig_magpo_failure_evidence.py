@@ -13,7 +13,7 @@ sm = lambda v, w=5: np.convolve(v, np.ones(w) / w, mode="valid")
 COLS = [("medium-8ag-q4-s2", "medium-8ag-q4 観測 5×5(seed 1-6)"), ("xlarge-4ag-q4", "xlarge-4ag-q4(seed 1-3)")]
 ROWS = [("ret", "return\n実線=guider、破線=student"), ("value_loss", "価値関数の loss"), ("kl_loss", "KL の loss\n(ログは小数3桁)"), ("entropy", "方策のエントロピー")]
 def runs(task):
-    return {int(k.split("|")[1]): v for k, v in D.items() if k.split("|")[0] == task and len(v["TRAINER"]["kl_loss"]) == 122}
+    return {int(k.split("|")[2]): v for k, v in D.items() if k.split("|")[:2] == ["magpoold", task] and len(v["TRAINER"]["kl_loss"]) == 122}
 def kind(v):
     g = np.array(v["ACT"]); n = len(g)
     if g[-10:].mean() < 1: return "失敗", "#c0392b"
