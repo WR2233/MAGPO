@@ -1,5 +1,5 @@
 """xlarge-4ag-q4(3×3)と medium-8ag-q4 の 5×5 について、seed 1-3 の学習曲線(左)と、学習が進んでいない run を除いた曲線(右)。
-「進んでいない」= 最後 10 評価の平均 return が 1 未満。除いた run は右の凡例に書く。
+「進んでいない」= 最後 10 評価の平均 return が 1 未満。除いた run は右の図に細い破線で重ねる。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_exclude_failed.py [--num 175]"""
 import argparse, glob, json, os
 import numpy as np
@@ -27,8 +27,9 @@ for r, (title, root, task) in enumerate(TASKS):
             d = runs(root, task, m); dropped = [s for s, v in d.items() if v[-10:].mean() < a.thr] if excl else []
             keep = [v for s, v in d.items() if s not in dropped]; n = min(map(len, d.values()))
             note = f"(seed {','.join(map(str, dropped))} 除外)" if dropped else ""
-            if not keep:
-                ax.plot([], [], c=col, lw=2, label=f"{lab}  全 seed が進まず除外"); continue
+            for j, sd in enumerate(dropped):    # 除いた run は細い破線で重ねる
+                v = d[sd][:n]; ax.plot((np.arange(1, n + 1) * 20 / n)[7:], sm(v), c=col, lw=1.4, ls="--", alpha=.9, label=f"{lab} 除外した run(seed {','.join(map(str, dropped))})" if j == 0 else None)
+            if not keep: continue
             y = np.array([v[:n] for v in keep]); x = np.arange(1, n + 1) * 20 / n; mu = y.mean(0)
             ax.plot(x[7:], sm(mu), c=col, lw=2.2, label=f"{lab}  最終 {mu[-10:].mean():.1f}  n={len(keep)} {note}")
             ax.fill_between(x[7:], sm(y.min(0)), sm(y.max(0)), color=col, alpha=.13)
