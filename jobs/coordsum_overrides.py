@@ -1,7 +1,7 @@
 """experiment_data/params.csv から、CoordSum 用の Hydra override と実行ファイルを出力する。
 
 使い方:  python jobs/coordsum_overrides.py SYSTEM TASK [ENV]   (ENV: coordsum(既定) | rware | smax)
-  SYSTEM: magpo | magpoold | ctds | mappo | happo | sable | mat
+  SYSTEM: magpo | magpoold | ctds | ctdsabl | mappo | happo | sable | mat
   TASK  : 3x10-30 | 3x30-50 | 5x20-80 | 8x15-100
 出力:   1行目に実行する python ファイル、2行目以降に1行1個の override。
 標準ライブラリのみ使用(計算ノードの .venv でも動く)。
@@ -22,12 +22,14 @@ SCRIPTS = {
     "magpoold": "mava/systems/gpo/anakin/rec_magpo_prefix.py",
     # CTDS: rec_magpo_prefix.py から二重clip・KLマスクを外したコピー。alpha=0 で学習側のRL補助損失も外す
     "ctds": "mava/systems/gpo/anakin/rec_ctds.py",
+    # 損失の要素(guider の制約・student の PPO・student の KL)を切り替えられる版(論文実装の ctds とは別)。切り替えは EXTRA_OVERRIDES で渡す(rec_ctds_abl.py の冒頭を参照)
+    "ctdsabl": "mava/systems/gpo/anakin/rec_ctds_abl.py",
     "mappo": "mava/systems/ppo/anakin/rec_mappo.py",
     "happo": "mava/systems/ppo/anakin/rec_happo.py",
     "sable": "mava/systems/sable/anakin/rec_sable.py",
     "mat": "mava/systems/mat/anakin/mat.py",
 }
-CSV_NAME = {"magpoold": "magpo", "ctds": "magpo"}  # params.csv 上の手法名
+CSV_NAME = {"magpoold": "magpo", "ctds": "magpo", "ctdsabl": "magpo"}  # params.csv 上の手法名
 # rware / smax の params.csv には magpo と happo の行しかない。mappo / sable の行が無いときは次の行で代用する
 #   mappo <- happo(探索空間が同じ)、sable <- magpo(ネットワーク・学習率・エポック等。alpha/delta は使わない)
 FALLBACK_NAME = {"mappo": "happo", "sable": "magpo"}
@@ -85,12 +87,12 @@ def build(system, task, env="coordsum"):
         if lr:
             out.append(f"system.actor_lr={lr}")
 
-    if system in ("magpo", "magpoold"):
+    if system in ("magpo", "magpoold", "ctdsabl"):
         add("system.alpha", "alpha")
         add("system.clip_gpo", "delta")
     if system == "ctds":
         out.append("system.alpha=0")  # clip_gpo は CTDS では使わない
-    if system in ("magpo", "magpoold", "ctds", "sable"):
+    if system in ("magpo", "magpoold", "ctds", "sable", "ctdsabl"):
         add("network.net_config.embed_dim", "n_embd")
         add("network.net_config.n_block", "n_block")
         add("network.net_config.n_head", "n_head")

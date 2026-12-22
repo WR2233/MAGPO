@@ -14,7 +14,7 @@ from hydra import compose, initialize_config_dir
 from omegaconf import OmegaConf
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-CONFIG_OF = {"rec_magpo_prefix": "rec_magpo", "rec_magpo": "rec_magpo", "rec_ctds": "rec_magpo",
+CONFIG_OF = {"rec_magpo_prefix": "rec_magpo", "rec_magpo": "rec_magpo", "rec_ctds": "rec_magpo", "rec_ctds_abl": "rec_magpo",
              "rec_sable": "rec_sable", "rec_mappo": "rec_mappo", "rec_happo": "rec_happo", "mat": "mat"}
 
 script, overrides = sys.argv[1], sys.argv[2:]
