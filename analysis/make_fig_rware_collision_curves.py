@@ -12,11 +12,11 @@ D = json.load(open("results/rware_logs_new.json"))
 ROWS = [("medium-8ag-q4", "medium-8ag-q4  観測 3×3(2 倍学習)", 244), ("medium-8ag-q4-s2", "medium-8ag-q4  観測 5×5", 122), ("medium-8ag-q4-s3", "medium-8ag-q4  観測 7×7", 122),
         ("tiny-4ag-s2", "tiny-4ag  観測 5×5", 122), ("tiny-4ag-s3", "tiny-4ag  観測 7×7", 122)]
 M = [("magpoold", "MAGPO", "#d2742c"), ("sable", "Sable", "#4f86b8"), ("mappo", "MAPPO", "#7a7a7a")]
-COLS = [("EVAL", "ret", "return\n(実線=評価、破線=guider)"), ("EVAL", "col", "衝突率\n(実線=評価、破線=guider)"), ("ACT", "col", "学習中の衝突率\n(全手法の学習中データ)")]
+COLS = [("EVAL", "ret", "評価 return\n(実線=評価、破線=guider)"), ("ACT", "ret", "学習中の return\n(全手法の学習中データ)"), ("EVAL", "col", "衝突率\n(実線=評価、破線=guider)"), ("ACT", "col", "学習中の衝突率\n(全手法の学習中データ)")]
 sm = lambda v, w=8: np.convolve(v, np.ones(w) / w, mode="valid")
 def runs(task, system, n, grp, key):
     return np.array([d[grp][key] for k, d in D.items() if k.split("|")[:2] == [system, task] and int(k.split("|")[2]) <= 3 and len(d["EVAL"]["ret"]) == n and len(d[grp][key]) == n])
-fig, axs = plt.subplots(3, len(ROWS), figsize=(4.6 * len(ROWS), 10.5), squeeze=False, sharex="col")
+fig, axs = plt.subplots(len(COLS), len(ROWS), figsize=(4.6 * len(ROWS), 3.5 * len(COLS)), squeeze=False, sharex="col")
 for r, (task, ttl, n) in enumerate(ROWS):
     x = np.arange(1, n + 1) * (2.0 if n == 244 else 1.0) / n
     for c, (grp, key, lab) in enumerate(COLS):
@@ -26,14 +26,14 @@ for r, (task, ttl, n) in enumerate(ROWS):
             if not len(y): continue
             lab_ = {"magpoold": "MAGPO student(評価)" if grp == "EVAL" else "MAGPO guider(学習中のデータ)"}.get(sy, ml)
             mu = y.mean(0); ax.plot(x[7:], sm(mu), c=col, lw=1.8, label=lab_); ax.fill_between(x[7:], sm(y.min(0)), sm(y.max(0)), color=col, alpha=.13)
-            if sy == "magpoold" and grp == "EVAL":   # 評価の列には、guider(学習中のロールアウト)も破線で重ねる
+            if sy == "magpoold" and grp == "EVAL":   # 評価の行には、guider(学習中のロールアウト)も破線で重ねる
                 yg = runs(task, sy, n, "ACT", key)
                 if len(yg): ax.plot(x[7:], sm(yg.mean(0)), c="#7a3b0c", lw=1.6, ls="--", label="MAGPO guider(学習中のデータ)"); ax.fill_between(x[7:], sm(yg.min(0)), sm(yg.max(0)), color="#7a3b0c", alpha=.07)
         if key == "col": ax.set_ylim(0, 1.0)
         ax.grid(alpha=.3)
         if c == 0: ax.set_title(ttl, fontsize=10.5, fontweight="bold")
         if r == 0: ax.set_ylabel(lab, fontsize=9)
-        if r == 0 and c in (0, 1): ax.legend(fontsize=7.5, loc="upper left" if c == 0 else "upper right")
-        if c == 2: ax.set_xlabel("training length (x1 = 20M steps)")
+        if r == 0 and c in (0, 2): ax.legend(fontsize=7.5, loc="upper left" if c == 0 else "upper right")
+        if c == len(COLS) - 1: ax.set_xlabel("training length (x1 = 20M steps)")
 fig.suptitle("評価 return と衝突率の学習曲線(seed 1-3 の平均、帯 = 最小〜最大)。衝突率は return と並べて読む(何もしない方策でも衝突率は下がる)", fontsize=12, fontweight="bold")
 plt.tight_layout(rect=(0, 0, 1, 0.96)); out = os.path.join(a.outdir, f"{a.num}_rware_collision_curves.png"); fig.savefig(out, dpi=120); print(out)
