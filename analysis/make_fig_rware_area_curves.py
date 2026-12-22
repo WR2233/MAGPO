@@ -38,7 +38,8 @@ for m, lab, col in M:
     y = curves(root, task, m)
     if not len(y): continue
     x = np.arange(1, y.shape[1] + 1) * 20 / y.shape[1]; mu = y.mean(0)
+    ax.fill_between(x[7:], sm(y.min(0)), sm(y.max(0)), color=col, alpha=.15)
     for i, c in enumerate(y): ax.plot(x[7:], sm(c), c=col, lw=.8, alpha=.45, ls=":")
     ax.plot(x[7:], sm(mu), c=col, lw=2.4, label=f"{lab}  最終 {mu[-10:].mean():.1f}(seed 別 {', '.join(f'{c[-10:].mean():.1f}' for c in y)})")
-ax.set_title(f"{task}(38×16 マス、棚 304、面積 {area})の学習曲線", fontsize=12, fontweight="bold", loc="left"); ax.grid(alpha=.3); ax.legend(loc="upper left", fontsize=9); ax.set_xlabel("環境ステップ (M)"); ax.set_ylabel("評価 return(太線 = seed 1-3 平均、点線 = seed ごと)")
+ax.set_title(f"{task}(38×16 マス、棚 304、面積 {area})の学習曲線", fontsize=12, fontweight="bold", loc="left"); ax.grid(alpha=.3); ax.legend(loc="upper left", fontsize=9); ax.set_xlabel("環境ステップ (M)"); ax.set_ylabel("評価 return(太線 = seed 1-3 平均、帯 = 最小〜最大、点線 = seed ごと)")
 plt.tight_layout(); out = os.path.join(a.outdir, f"{a.num + 1}_rware_xlarge_curves.png"); fig.savefig(out, dpi=130); print(out)
