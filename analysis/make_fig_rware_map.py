@@ -1,5 +1,5 @@
 """RWARE の地図と観測の中身を図にする。Jumanji の RobotWarehouse を直接リセットして、実際の状態と観測から描く。
-図 A: 4 つの地図(tiny-4ag / small-4ag / medium-4ag / large-4ag)。棚(要求あり・なし)、荷降ろし場 G、agent と向き。
+図 A: 5 つの地図(tiny-4ag / small-4ag / medium-4ag / large-4ag / xlarge-4ag)。棚(要求あり・なし)、荷降ろし場 G、agent と向き。
 図 B: 1 agent の観測(66 次元)を、自分・周囲 8 マスの他 agent・周囲 9 マスの棚に分けて示す。
 使い方: .venv/bin/python analysis/make_fig_rware_map.py [--num 93]"""
 import argparse, os
@@ -13,7 +13,7 @@ from jumanji.environments.routing.robot_warehouse.generator import RandomGenerat
 plt.rcParams["font.family"] = ["Hiragino Sans", "DejaVu Sans"]
 ap = argparse.ArgumentParser(); ap.add_argument("--num", type=int, default=93); ap.add_argument("--outdir", default="figures/07_rware_task"); ap.add_argument("--seed", type=int, default=0)
 a = ap.parse_args(); os.makedirs(a.outdir, exist_ok=True)
-TASKS = {"tiny-4ag": (1, 3, 4, 4), "small-4ag": (2, 3, 4, 4), "medium-4ag": (2, 5, 4, 4), "large-4ag": (3, 5, 4, 4)}  # rows, cols, agents, queue
+TASKS = {"tiny-4ag": (1, 3, 4, 4), "small-4ag": (2, 3, 4, 4), "medium-4ag": (2, 5, 4, 4), "large-4ag": (3, 5, 4, 4), "xlarge-4ag": (4, 5, 4, 4)}  # rows, cols, agents, queue
 SHELF, REQ, AGC, GOAL, BG = "#c9ced6", "#f0a23a", "#1f6fd1", "#2f9e5a", "#ffffff"
 DIRV = {0: (-1, 0), 1: (0, 1), 2: (1, 0), 3: (0, -1)}   # direction -> (d_row, d_col)。x=行(下向きが増える)、y=列
 
@@ -37,8 +37,8 @@ def draw_map(ax, env, st, title, label_agents=True):
     ax.set_xticks([]); ax.set_yticks([]); ax.set_title(title, loc="center", fontsize=10, fontweight="bold")
     for s in ax.spines.values(): s.set_visible(False)
 
-# ---- 図 A: 4 つの地図
-fig, axs = plt.subplots(1, 4, figsize=(17, 6.2), layout="constrained", gridspec_kw={"width_ratios": [10, 10, 16, 16]})
+# ---- 図 A: 5 つの地図
+fig, axs = plt.subplots(1, 5, figsize=(21, 6.6), layout="constrained", gridspec_kw={"width_ratios": [10, 10, 16, 16, 16]})
 for ax, t in zip(axs, TASKS):
     env, st, ts = make(t); r, c, n, q = TASKS[t]
     draw_map(ax, env, st, f"{t}\n{st.grid.shape[1]}×{st.grid.shape[2]} マス / 棚 {len(st.shelves.is_requested)}\n要求 {q}(密度 {q / len(st.shelves.is_requested):.1%})")
