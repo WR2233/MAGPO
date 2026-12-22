@@ -52,17 +52,22 @@ def main() -> None:
         shuf = jnp.take_along_axis(samples, perms[:, None, :], axis=0)
         return mi_pairs(samples), mi_pairs(shuf), entropy(samples)
 
-    MI, MI0, H, T = [], [], [], []
+    def core_state(st):  # ラッパーの状態を剥がして Jumanji の State にする
+        while hasattr(st, "env_state"):
+            st = st.env_state
+        return st
+    MI, MI0, H, T, POS = [], [], [], [], []
     for t in range(a.steps or env.time_limit):
         if t % a.every == 0:
             key, mk = jax.random.split(key)
             mi, mi0, h = jax.device_get(measure(ts, state, mk)); MI.append(mi); MI0.append(mi0); H.append(h); T.append(t)
+            ag = core_state(env_state).agents; POS.append(np.stack([np.asarray(ag.position.x), np.asarray(ag.position.y)], -1))  # (E, N, 2)
         env_state, ts, state, key = advance(env_state, ts, state, key)
     MI, MI0, H = np.stack(MI), np.stack(MI0), np.stack(H)     # (T, E, N, N), (T, E, N, N), (T, E, N)
     off = ~np.eye(N, dtype=bool)
     d = (MI - MI0)[..., off].mean(-1); hm = H.mean(-1)        # (T, E): 組の平均 MI - 基準、agent 平均のエントロピー
     print(f"{a.method} {a.task} s{a.seed}: MI {MI[..., off].mean():.4f}  基準 {MI0[..., off].mean():.4f}  差 {d.mean():+.4f} nats  平均エントロピー {hm.mean():.3f}")
-    np.savez_compressed(a.out, diff=d.astype(np.float32), ent=hm.astype(np.float32), mi=MI[..., off].mean(-1).astype(np.float32), mi_shuffle=MI0[..., off].mean(-1).astype(np.float32),
+    np.savez_compressed(a.out, pair_diff=(MI - MI0).astype(np.float32), pos=np.stack(POS).astype(np.int16), diff=d.astype(np.float32), ent=hm.astype(np.float32), mi=MI[..., off].mean(-1).astype(np.float32), mi_shuffle=MI0[..., off].mean(-1).astype(np.float32),
                         t=np.array(T), method=a.method, task=a.task, seed=a.seed, samples=a.samples)
 if __name__ == "__main__":
     main()
