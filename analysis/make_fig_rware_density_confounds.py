@@ -2,7 +2,7 @@
 自分の実験(大きい印・縁あり)と論文(小さい印・薄い)を重ねる。
 自分: results/train/fault(1 倍)と results/train/x2_rware(large-4ag 系は 2 倍の run の 2000 万ステップ時点)。
 論文: experiment_data.json。縦軸 = (MAGPO − Sable) ÷ そのタスクの最良手法(MAGPO・Sable・MAPPO のうち)。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_density_own_vs_paper.py [--num 109]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_density_confounds.py [--num 109]"""
 import glob, json, os, re, sys
 import numpy as np
 import matplotlib

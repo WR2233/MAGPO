@@ -3,7 +3,7 @@
 面積 A = 地図のマス数。自分の実験(大きい印)と論文(小さい印)を、色 = 地図の大きさ、形 = agent 数で描く。順位相関(Spearman)も出す。
 自分: results/train/fault(1 倍)と results/train/x2_rware(large-4ag 系は 2 倍の run の 2000 万ステップ時点)。
 論文: experiment_data.json。縦軸 = (MAGPO − Sable) ÷ そのタスクの最良手法(MAGPO・Sable・MAPPO のうち)。
-使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_density_own_vs_paper.py [--num 110]"""
+使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_density_definitions.py [--num 110]"""
 import glob, json, os, re, sys
 import numpy as np
 import matplotlib
