@@ -31,6 +31,7 @@ for r, (task, ttl, n) in enumerate(ROWS):
                 yg = runs(task, sy, n, "ACT", key)[:, :n1]
                 if len(yg): ax.plot(x[7:], sm(yg.mean(0)), c="#7a3b0c", lw=1.6, ls="--", label="MAGPO guider(学習中のデータ)"); ax.fill_between(x[7:], sm(yg.min(0)), sm(yg.max(0)), color="#7a3b0c", alpha=.07)
         ax.set_xlim(0, 2.0 if n == 244 else 1.0)
+        if n == 244: ax.axvline(1.0, color="k", ls=":", lw=1.1)   # 1 倍(20M ステップ)の位置
         if key == "col": ax.set_ylim(0, 1.0)
         ax.grid(alpha=.3)
         if c == 0: ax.set_title(ttl, fontsize=10.5, fontweight="bold")
