@@ -5,6 +5,7 @@
   guider_coupling (既定 True): True なら guider が student に縛られる(二重クリップ clip_gpo と、マスク付き KL)。
                                False なら guider は縛られず普通の PPO(= Sable と同じ)。CTDS(rec_ctds.py)と同じ guider。
   alpha (既定は params.csv の値): student の PPO(強化学習)の項の重み。0 で student は報酬を使わない。
+  learner_extra_updates (既定 0): 通常の更新の後に、student だけを KL で追加更新する回数 K(1 回 = 全 minibatch を 1 周)。0 で元と同じ。
   kl_coef (既定 1.0): student の KL(guider‖student)の項の重み。0 で student は guider を真似ない。
 
 設定の例:
@@ -498,6 +499,75 @@ def get_learner_fn(
             _update_epoch, update_state, None, config.system.ppo_epochs
         )
         params, opt_states, traj_batch, advantages, targets, key, _ = update_state
+
+        # student だけの追加更新(system.learner_extra_updates = K。既定 0 で何もしない=元の MAGPO と同じ)。
+        # 通常の更新の後に、guider を固定して KL(guider‖student) だけで student を K 回(1 回 = 全 minibatch を 1 周)更新する。
+        # RL の補助損失(alpha の項)は入れない。次の反復の guider の束縛は、この追加更新後の student を基準にする。
+        extra_updates = int(config.system.get("learner_extra_updates", 0))
+        if extra_updates > 0:
+
+            def _extra_minibatch(train_state: Tuple, batch_info: Tuple) -> Tuple:
+                params, opt_states, key = train_state
+                tb, _adv, _tgt, prev_hs = batch_info
+                key, sable_key = jax.random.split(key)
+                _, _, _, guider_policy = sable_apply_fn(  # type: ignore
+                    params.guider_params, tb.obs, tb.action, prev_hs, tb.done, sable_key
+                )
+
+                def _kl_fn(actor_params: Param) -> chex.Array:
+                    obs, done, hidden = forward_reshape(
+                        (tb.obs, tb.done, tb.hstates.policy_hidden_state), n_agents
+                    )
+                    _, actor_policy = actor_apply_fn(actor_params, hidden[0], (obs, done))
+                    actor_policy = backward_reshape(actor_policy)
+                    if isinstance(actor_policy, IdentityTransformation):
+                        return tfd.kl_divergence(
+                            lax.stop_gradient(guider_policy), actor_policy.distribution
+                        ).mean()
+                    return tfd.kl_divergence(lax.stop_gradient(guider_policy), actor_policy).mean()
+
+                kl, grads = jax.value_and_grad(_kl_fn)(params.actor_params)
+                grads, kl = jax.lax.pmean((grads, kl), axis_name="batch")
+                grads, kl = jax.lax.pmean((grads, kl), axis_name="device")
+                updates, new_actor_opt = actor_update_fn(grads, opt_states.actor_opt_state)
+                new_actor = optax.apply_updates(params.actor_params, updates)
+                return (
+                    Params(params.guider_params, new_actor),
+                    OptStates(opt_states.guider_opt_state, new_actor_opt),
+                    key,
+                ), kl
+
+            def _extra_epoch(carry: Tuple, _: Any) -> Tuple:
+                params, opt_states, key = carry
+                key, batch_key, agent_key, loop_key = jax.random.split(key, 4)
+                perm = jax.random.permutation(batch_key, config.arch.num_envs)
+                batch = tree.map(lambda x: jnp.take(x, perm, axis=1), (traj_batch, advantages, targets))
+                prev_hs = tree.map(lambda x: jnp.take(x, perm, axis=0), prev_sable_hstates)
+                if config.system.get("shuffle_agents", True):
+                    a_perm = jax.random.permutation(agent_key, config.system.num_agents)
+                    batch = tree.map(lambda x: jnp.take(x, a_perm, axis=2), batch)
+                batch = tree.map(concat_time_and_agents, batch)
+                mbs = tree.map(
+                    lambda x: jnp.reshape(x, (config.system.num_minibatches, -1, *x.shape[1:])), batch
+                )
+                prev_hs_mb = tree.map(
+                    lambda x: jnp.reshape(x, (config.system.num_minibatches, -1, *x.shape[1:])), prev_hs
+                )
+                (params, opt_states, _), kls = jax.lax.scan(
+                    _extra_minibatch, (params, opt_states, loop_key), (*mbs, prev_hs_mb)
+                )
+                return (params, opt_states, key), kls
+
+            (params, opt_states, key), extra_kls = jax.lax.scan(
+                _extra_epoch, (params, opt_states, key), None, extra_updates
+            )
+            # 追加更新の最初と最後の KL(guider‖student)(下がっていれば追加更新が効いている)
+            loss_info = {
+                **loss_info,
+                "extra_kl_first": extra_kls[0].mean(),
+                "extra_kl_last": extra_kls[-1].mean(),
+            }
+
         learner_state = LearnerState(
             params,
             opt_states,
