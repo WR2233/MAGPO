@@ -1,5 +1,5 @@
 """観測 3×3 / 5×5 / 7×7 の衝突を、最良チェックポイントの方策ダンプ(--trace)から比べる。
-fig 180: エピソードの衝突率(500 ステップ前に衝突で終わった割合)。fig 181: 衝突した 2 agent の直前の距離(チェビシェフ)の内訳。
+fig 180 は学習ログからの版(analysis/make_fig_rware_collision_rate_logs.py)に移した。fig 181: 衝突した 2 agent の直前の距離(チェビシェフ)の内訳。
 3×3 は results/policy_trace(環境 64 本、200 サンプル)、5×5 は results/policy_trace_obs2hq(環境 64 本)、7×7 は results/policy_trace_obs3(環境 64 本)。
 使い方: uv run --no-project --with numpy --with matplotlib python analysis/make_fig_rware_collision_3obs.py"""
 import os, sys
@@ -37,18 +37,6 @@ for base in BASES:
                 f = f"{dn}/probs_rware_{base}{suf}_{m}_s{s}_best.npz"
                 if os.path.exists(f): per.append(events(f))
             R[(base, on, m)] = per
-fig, axs = plt.subplots(1, 2, figsize=(14, 4.8), layout="constrained")
-for ax, base in zip(axs, BASES):
-    for i, (m, lab, col) in enumerate(M):
-        for oi, (_, _, on) in enumerate(OBS):
-            per = R[(base, on, m)]
-            if not per: continue
-            C = sum(p[0] for p in per); E = sum(p[1] for p in per); x = i + (oi - 1) * 0.27
-            ax.bar(x, C / E * 100, 0.25, color=col, alpha=.5 if oi == 0 else .95, hatch=HATCH[oi], ec="k"); ax.scatter([x] * len(per), [p[0] / p[1] * 100 for p in per], c="k", s=10, zorder=3)
-    ax.set_xticks(range(4)); ax.set_xticklabels([l for _, l, _ in M], fontsize=9); ax.set_ylim(0, 100); ax.grid(axis="y", alpha=.25)
-    ax.set_title(f"{base}: 淡色 = 3×3、斜線 = 5×5、×印 = 7×7", loc="left", fontsize=11); ax.set_ylabel("エピソードの衝突率 (%)")
-fig.suptitle("RWARE 衝突率の比較(最良チェックポイント、棒 = 3 seed 合計、点 = seed ごと。環境 64 本)", fontsize=11)
-fig.savefig("figures/06_rware_scaling/180_rware_collision_rate_3obs.png", dpi=140); plt.close(fig)
 print("衝突率(3 seed 合計 %)と件数")
 fig, axs = plt.subplots(2, 3, figsize=(15, 7.5), sharey=True, layout="constrained")
 for r, base in enumerate(BASES):
